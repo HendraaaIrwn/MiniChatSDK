@@ -155,9 +155,9 @@ Lengkapi state machine koneksi dari failure aktif hingga reconnect atau exhausti
 
 Tambahkan store kanonis per sesi dan kontrak envelope `{id,text}` untuk pengiriman teks.
 
-- [ ] Validasi blank, 2.000 Swift Characters, 16 KiB UTF-8, encoding/frame keluar 64 KiB dan cap 100 pending termasuk in-flight/failed. Input yang ditolak mempertahankan isi dan urutan antrean (`QUE-05`).
-- [ ] Simpan teks valid apa adanya. Setiap send yang disengaja punya UUID sendiri. Batas frame masuk diperiksa sebelum decode.
-- [ ] Verifikasi build dan tes store/codec untuk nilai batas, emoji dan Unicode, queue penuh, serta teks identik yang disengaja. Bagian draft/rapid tap UT-10 dirampungkan pada T17.
+- [x] Validasi blank, 2.000 Swift Characters, 16 KiB UTF-8, encoding/frame keluar 64 KiB dan cap 100 pending termasuk in-flight/failed. Input yang ditolak mempertahankan isi dan urutan antrean (`QUE-05`).
+- [x] Simpan teks valid apa adanya. Setiap send yang disengaja punya UUID sendiri. Batas frame masuk diperiksa sebelum decode.
+- [x] Verifikasi build dan tes store/codec untuk nilai batas, emoji dan Unicode, queue penuh, serta teks identik yang disengaja. Bagian draft/rapid tap UT-10 dirampungkan pada T17.
 
 **Dependensi** T06. **File** `Models/ChatMessage.swift`, `Models/EchoEnvelope.swift`, `Storage/MessageStore.swift`, `MessageStoreTests.swift`. **Ukuran** M, 4 file.
 

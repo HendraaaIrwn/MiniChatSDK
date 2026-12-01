@@ -82,3 +82,9 @@ xcodebuild -project Example/MiniChatExample.xcodeproj -scheme MiniChatExample \
 swiftformat Sources Tests Example Package.swift --lint
 swiftlint lint --strict --config .swiftlint.yml
 ```
+
+## T11 · Message model, validation, and store (2026-12-01 WIB)
+
+M3 was built from the M2 tooling branch. The store keeps one append-only history and references pending messages by their history indices. It validates text and the encoded JSON frame before appending. Blank input, text beyond 2,000 Swift characters or 16 KiB, frames beyond 64 KiB, and enqueue with 100 pending entries are rejected without modifying the store. Failed entries count toward capacity.
+
+The `MiniChatSDK` scheme ran five tests with zero failures on iPhone 17e Simulator iOS 27.2 under Xcode 27.2. Four deterministic M3 tests covered exact Unicode round-trip, distinct UUIDs for repeated text, text/byte/frame boundaries, and queue capacity. The example consumer built successfully, and SwiftLint strict and SwiftFormat lint passed. The package tests used a local simulator deployment override of iOS 17, and the example used iOS 15. The iOS 12 deployment gate remains open.
