@@ -61,7 +61,7 @@ final class ConnectionManagerDeliveryTests: XCTestCase {
         }
         XCTAssertEqual(invalidCount, 6)
         XCTAssertEqual(session.store.history, inFlight)
-        XCTAssertEqual(session.first.sentTexts, [firstFrame])
+        try assertSent(session.first, messages: [first])
 
         session.first.emit(.text(firstFrame))
         let afterAck = session.store.history
@@ -75,7 +75,7 @@ final class ConnectionManagerDeliveryTests: XCTestCase {
         session.scheduler.advance(by: 1)
         session.retry.emit(.connected)
         original(.text(secondFrame))
-        XCTAssertEqual(session.retry.sentTexts, [secondFrame])
+        try assertSent(session.retry, messages: [second])
         XCTAssertEqual(session.store.pendingHead?.kind, .outgoing(.sending))
         XCTAssertEqual(session.store.history.count, 3)
 
@@ -107,7 +107,6 @@ final class ConnectionManagerDeliveryTests: XCTestCase {
         let first = try session.store.enqueue("A")
         let second = try session.store.enqueue("B")
         let firstFrame = try frame(for: first)
-        let secondFrame = try frame(for: second)
         session.first.duringSend = { [scheduler = session.scheduler, store = session.store] _ in
             let active = scheduler.jobs.filter { !$0.cancelled && !$0.fired }
             XCTAssertEqual(active.map(\.deadline), [10])
@@ -118,7 +117,7 @@ final class ConnectionManagerDeliveryTests: XCTestCase {
         session.first.emit(.connected)
         let staleTransportEvent = try XCTUnwrap(session.first.onEvent)
         session.scheduler.advance(by: 9)
-        XCTAssertEqual(session.first.sentTexts, [firstFrame])
+        try assertSent(session.first, messages: [first])
         XCTAssertEqual(session.manager.state, .connected)
         session.scheduler.advance(by: 1)
 
@@ -131,15 +130,15 @@ final class ConnectionManagerDeliveryTests: XCTestCase {
         session.scheduler.advance(by: 1)
         session.retry.emit(.connected)
 
-        XCTAssertEqual(session.retry.sentTexts, [firstFrame])
+        try assertSent(session.retry, messages: [first])
         staleTransportEvent(.text(firstFrame))
         session.first.completeWrite(at: 0, with: .failed)
         session.scheduler.fireCapturedJob(at: 1)
-        XCTAssertEqual(session.retry.sentTexts, [firstFrame])
+        try assertSent(session.retry, messages: [first])
         XCTAssertEqual(session.store.pendingHead?.id, first.id)
 
         session.retry.emit(.text(firstFrame))
-        XCTAssertEqual(session.retry.sentTexts, [firstFrame, secondFrame])
+        try assertSent(session.retry, messages: [first, second])
         XCTAssertEqual(session.store.pendingHead?.id, second.id)
         session.manager.stop()
         XCTAssertTrue(session.scheduler.jobs.allSatisfy { $0.cancelled || $0.fired })
@@ -151,13 +150,12 @@ final class ConnectionManagerDeliveryTests: XCTestCase {
         let first = try session.store.enqueue("A")
         let second = try session.store.enqueue("B")
         let firstFrame = try frame(for: first)
-        let secondFrame = try frame(for: second)
         session.manager.start()
         session.first.emit(.connected)
         session.scheduler.advance(by: 2)
         session.first.emit(.text(firstFrame))
 
-        XCTAssertEqual(session.first.sentTexts, [firstFrame, secondFrame])
+        try assertSent(session.first, messages: [first, second])
         XCTAssertEqual(session.store.pendingHead?.id, second.id)
         let afterFirstEcho = session.store.history
         session.first.completeWrite(at: 0, with: .completed)
@@ -196,6 +194,17 @@ final class ConnectionManagerDeliveryTests: XCTestCase {
         let active = session.scheduler.jobs.filter { !$0.cancelled && !$0.fired }
         XCTAssertEqual(active.map(\.deadline), [1])
         session.manager.stop()
+    }
+
+    @MainActor
+    private func assertSent(
+        _ transport: MockTransport,
+        messages: [ChatMessage],
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws {
+        let expected = messages.map { EchoEnvelope(id: $0.id, text: $0.text) }
+        XCTAssertEqual(try transport.sentTexts.map(EchoEnvelope.decodeTextFrame), expected, file: file, line: line)
     }
 
     private func frame(for message: ChatMessage) throws -> String {
