@@ -259,9 +259,9 @@ Tampilkan `UITableView` dari snapshot, lalu sambungkan controller ke graph yang 
 
 Tambahkan composer pill dan ikat aksi Send ke draft ViewModel sehingga example bisa mendemokan round-trip WebSocket.
 
-- [ ] Placeholder, teks multiline/internal scroll, dan Send berfungsi. Draft invalid atau queue penuh menampilkan alasan inline dan mempertahankan draft; Send valid tetap bisa enqueue ketika offline/failed selama ada slot (`UI-04`, `UI-07`).
-- [ ] Bubble keluar yang baru dimasukkan ke antrean membawa tampilan ke bawah; matching echo menambah bubble kiri. Composer tetap tersedia pada seluruh state.
-- [ ] Verifikasi build, jalankan UT-10 dan demo MT-02/07 melalui consumer untuk pesan nyata, rapid tap dan input invalid/overlimit/full.
+- [x] Placeholder, teks multiline/internal scroll, dan Send berfungsi. Draft invalid atau queue penuh menampilkan alasan inline dan mempertahankan draft. Send valid tetap bisa enqueue ketika offline/failed selama ada slot (`UI-04`, `UI-07`).
+- [x] Bubble keluar yang baru dimasukkan ke antrean membawa tampilan ke bawah. Matching echo menambah bubble kiri. Composer tetap tersedia pada seluruh state.
+- [x] Verifikasi build dan UT-10 lulus. Consumer dengan Starscream kandidat mendemokan MT-02/07 untuk round-trip, rapid tap, offline, dan input invalid/overlimit/full.
 
 **Dependensi** T18. **File** `Chat/ChatInputBar.swift`, `Chat/ChatViewController.swift`, `Chat/ChatStyle.swift`. **Ukuran** M, 3 file.
 

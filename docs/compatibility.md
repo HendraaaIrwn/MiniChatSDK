@@ -176,3 +176,11 @@ M8 is based on M7 with the T16 lifecycle prerequisite merged from M11. The SDK c
 The regular package suite passed 40 XCTest cases on iPhone 17e Simulator iOS 27.2, including cell sizing, reuse, and session start. The example build, strict SwiftLint, and SwiftFormat lint passed. The delivery regressions now compare decoded envelopes, so JSON property ordering does not affect the result.
 
 A separate build with Starscream enabled verified that the facade creates independent graphs. A disposable iPhone 18 Pro UI harness populated drafts using fixture text and received real echoes from the T04 server, then verified navigation, both message directions, outgoing status, long word wrapping, and scrolling through reused rows. The implementation uses the regular configured graph when Starscream is available. Activation in the regular manifest remains tied to the T05 iOS 12 gate.
+
+## T19 · Composer and send flow (2026-12-01 WIB)
+
+The UIKit composer binds an internally scrolling multiline text view to the draft in `ChatViewModel`. Send follows validation and queue capacity across connection states. Rejected drafts remain editable with an inline reason, accepted drafts clear, and new outgoing rows request a scroll after layout. The composer follows docked keyboard overlap so Send stays available while typing. T20 covers scroll anchoring during keyboard and snapshot updates.
+
+The regular package suite passed 40 XCTest cases, including UT-10. The example built successfully, and strict SwiftLint and SwiftFormat lint passed. The simulator commands used the same deployment overrides as T09.
+
+A disposable example built with the Starscream candidate sent multiline text to the local T04 echo server on iPhone 18 Pro Simulator with iOS 27.2. A double tap produced one outgoing record and one matching echo. Retyping the message produced a second pair. An offline send from the middle of the history scrolled to the new queued bubble while the keyboard stayed open. Whitespace, character-limit, and queue-capacity checks preserved the rejected drafts. Activation of Starscream in the regular manifest still depends on T05.

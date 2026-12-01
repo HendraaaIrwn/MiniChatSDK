@@ -8,6 +8,15 @@ enum ChatStyle {
     static let textPrimary = color(light: 0x171717, dark: 0xF5F5F5)
     static let textSecondary = color(light: 0x666666, dark: 0xB0B0B0)
 
+    static let composerSurface = color(light: 0xFFFFFF, dark: 0x212121)
+    static let composerBorder = color(light: 0xDADADA, dark: 0x494949)
+    static let placeholder = color(light: 0x707070, dark: 0xA3A3A3)
+    static let actionFill = color(light: 0x171717, dark: 0xFFFFFF)
+    static let actionGlyph = color(light: 0xFFFFFF, dark: 0x171717)
+    static let disabledFill = color(light: 0xE8E8E8, dark: 0x414141)
+    static let disabledGlyph = color(light: 0x858585, dark: 0x969696)
+    static let errorText = color(light: 0xB91C1C, dark: 0xFCA5A5)
+
     private static func color(light: UInt32, dark: UInt32) -> UIColor {
         if #available(iOS 13.0, *) {
             return UIColor { traits in
