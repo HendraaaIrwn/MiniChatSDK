@@ -1,4 +1,3 @@
-import MiniChatSDK
 import UIKit
 
 @main
@@ -15,7 +14,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 
         let window = UIWindow(frame: UIScreen.main.bounds)
         self.window = window
-        showChat(in: window)
+        showEndpoint(in: window)
         return true
     }
 }
@@ -33,14 +32,14 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
         let window = UIWindow(windowScene: windowScene)
         self.window = window
-        showChat(in: window)
+        showEndpoint(in: window)
     }
 }
 
 @MainActor
-private func showChat(in window: UIWindow) {
+private func showEndpoint(in window: UIWindow) {
     window.rootViewController = UINavigationController(
-        rootViewController: MiniChat.makeChatViewController()
+        rootViewController: EndpointViewController()
     )
     window.makeKeyAndVisible()
 }

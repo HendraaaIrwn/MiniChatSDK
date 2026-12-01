@@ -62,7 +62,7 @@ xcodebuild -project Example/MiniChatExample.xcodeproj -scheme MiniChatExample \
   -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
 ```
 
-Run the deployment commands on Xcode 15.4/Sonoma or another supported pairing. For the simulator transport replay, start T04 with `cd Server && npm ci && npm start`, build for an available iOS simulator, and launch the example. Use `log show` inside that simulator with the predicate `subsystem == "org.minichat.sdk.example" AND category == "TransportSpike"`. The successful probe displays “WebSocket spike passed.” Xcode 27.2 requires `IPHONEOS_DEPLOYMENT_TARGET=15.0` for this local simulator-only replay.
+Run the deployment commands on Xcode 15.4/Sonoma or another supported pairing. For the simulator transport replay, start T04 with `cd Server && npm ci && npm start`, build for an available iOS simulator, launch the example, and tap Open Chat with the default endpoint. Use `log show` inside that simulator with the predicate `subsystem == "org.minichat.sdk.example" AND category == "TransportSpike"`. The successful probe displays “WebSocket spike passed.” Xcode 27.2 requires `IPHONEOS_DEPLOYMENT_TARGET=15.0` for this local simulator-only replay.
 
 ## T06 · XCTest and quality tooling (2026-12-01 WIB)
 
@@ -81,3 +81,10 @@ xcodebuild -project Example/MiniChatExample.xcodeproj -scheme MiniChatExample \
 swiftformat Sources Tests Example Package.swift --lint
 swiftlint lint --strict --config .swiftlint.yml
 ```
+
+
+## T07 · Public configuration (2026-12-01 WIB)
+
+- UT-11 passed in the `MiniChatSDK` XCTest scheme on iPhone 17e Simulator iOS 27.2. It verified the unconfigured error, accepted endpoints, rejected schemes/hosts/fragments/credentials/ports and relative URLs, preservation of the previous endpoint, and URL snapshots on distinct controllers.
+- The `MiniChatExample` consumer scheme built successfully. A disposable XCUITest harness on iPhone 18 Pro Simulator iOS 27.2 verified the default URL, the alert for an invalid scheme, retention of the input after dismissing the alert, and navigation to the SDK chat screen after correcting the URL.
+- XCTest, the example build, and the UI check used Xcode 27.2 with the simulator-only iOS 15 deployment override. SwiftLint strict and SwiftFormat lint passed. The iOS 12 deployment gate remains recorded under T05.
