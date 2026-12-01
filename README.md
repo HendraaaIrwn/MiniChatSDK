@@ -8,11 +8,13 @@ The standard package includes Starscream 4.0.8 and powers the live example. The 
 
 The commands below were verified with Xcode 27.2 (27B52), Apple Swift 6.4.2, and an iPhone 17e or iPhone 18 Pro simulator running iOS 27.2. The server used Node.js 26.13.1, npm 11.20.0, and `ws` 8.23.1 from `Server/package-lock.json`. Install an iOS simulator runtime in Xcode before running the example.
 
-In the first terminal, clone the review branch and start the local echo server.
+In the first terminal, clone the repository. While the M12 review branch is open, switch to it before starting the echo server. Once this guide is on the default branch, use the default checkout.
 
 ```bash
-git clone --branch docs/m12-reviewer-guide https://github.com/HendraaaIrwn/MiniChatSDK.git
+git clone https://github.com/HendraaaIrwn/MiniChatSDK.git
 cd MiniChatSDK
+# During the M12 review only:
+git switch --track origin/docs/m12-reviewer-guide
 (cd Server && npm ci && npm start)
 ```
 
@@ -81,7 +83,7 @@ The host owns navigation and configuration errors. The SDK owns connection feedb
 - **Echo acknowledgement and FIFO.** The client sends UTF-8 JSON with a UUID `id` and a `text` field. One queue head can be in flight. A matching echo for that head on the current connection marks the outgoing message **Sent**, removes it from the queue, and adds one incoming bubble. A write callback cannot confirm delivery. Reconnect resends the same pending ID before the next one. [Connection manager](Sources/MiniChatSDK/Networking/ConnectionManager.swift)
 - **Deadlines and retry budget.** Connect and echo acknowledgement each have a 10-second deadline. Automatic retries use delays of 1, 2, 4, 8, and 16 seconds. The counter advances when the attempt starts. A matching echo or 10 continuous seconds connected with an empty outbox proves the current connection healthy and restores the budget. A handshake alone leaves the budget intact. Manual Retry restores the budget and requeues failed entries in order.
 - **Storage and frame limits.** The outbox and history live in memory for the controller session. The outbox holds up to 100 pending entries, including failed ones. Text is limited to 2,000 Swift characters and 16 KiB of UTF-8. The SDK rejects text frames above 64 KiB before JSON decoding. The local server also enforces a 64 KiB WebSocket payload cap and closes binary frames. Starscream delivers complete messages to the adapter, so the SDK cap applies after the transport has assembled incoming data. [Store](Sources/MiniChatSDK/Storage/MessageStore.swift) · [Echo server](Server/server.js)
-- **Lifecycle.** Backgrounding closes the active socket and retains the queue. On foreground, a previously proven healthy connection gets one immediate attempt. Interrupted or unproven connections use the remaining retry budget. A cancelled back gesture or temporary overlay keeps the session. A completed dismissal stops it. Process termination loses in-memory data. [UIKit lifecycle](Sources/MiniChatSDK/Chat/ChatSessionLifecycle.swift)
+- **Lifecycle.** Backgrounding closes the active socket and retains the queue. On foreground, a previously proven healthy connection gets one immediate attempt. Interrupted or unproven connections use the remaining retry budget. A cancelled back gesture or temporary overlay keeps the session. A completed dismissal stops the session and discards its in-memory data. Process termination also loses that data. [UIKit lifecycle](Sources/MiniChatSDK/Chat/ChatSessionLifecycle.swift)
 
 The transport is Starscream **4.0.8**, resolved at `c6bfd1af48efcc9a9ad203665db12375ba6b145a`. The adapter selects its custom engine. Confirm that revision during package resolution. [Example lockfile](Example/MiniChatExample.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved) · [Upstream source](https://github.com/daltoniam/Starscream/tree/c6bfd1af48efcc9a9ad203665db12375ba6b145a)
 
@@ -90,11 +92,13 @@ The transport is Starscream **4.0.8**, resolved at `c6bfd1af48efcc9a9ad203665db1
 1. Verify the runtime on an iOS 12 device when available. The iOS 12 build and link test passed on Xcode 15.4.
 2. Enforce the incoming byte cap in the transport before message assembly. The SDK currently caps decoding, and the demo server caps its own ingress.
 3. Add server-side idempotency keyed by message UUID before using the client for side-effecting delivery. A lost echo can cause the server to receive the same logical message again. The client suppresses duplicate acknowledgements within the current session.
-4. Add a heartbeat for half-open connections. Active sends have an acknowledgement deadline. A silent idle socket can remain apparently connected until the next operation. Evaluate persistent outbox storage and history pagination separately for sessions that must survive process termination or grow over time.
+4. Add a heartbeat for half-open connections. Active sends have an acknowledgement deadline. A silent idle socket can remain apparently connected until the next operation.
+5. Review the exact Starscream pin for production integration. A host that requires an incompatible Starscream version can encounter a SwiftPM resolution conflict.
+6. Backgrounding suspends the socket. Delivery during background execution is outside the SDK guarantees. Evaluate persistent outbox storage and history pagination separately for sessions that must survive process termination or grow over time.
 
 ## Verification
 
-From the original repository root, select the same simulator UDID and use the checked-in manifest for the deterministic test suite. The suite uses fake time and a mock transport. It does not require a running server.
+From the repository root, select the same simulator UDID and use the checked-in manifest for the deterministic test suite. The suite uses fake time and a mock transport. The lint commands require SwiftLint 0.65.1 and Nick Lockwood SwiftFormat 0.64.7 on your PATH.
 
 ```bash
 xcodebuild -list
@@ -116,7 +120,7 @@ Run the device build from the repository root. Select a toolchain that supports 
 ```bash
 xcodebuild -project Example/MiniChatExample.xcodeproj -scheme MiniChatExample \
   -destination 'generic/platform=iOS' -derivedDataPath DerivedData/ReviewerIOS12 \
-  IPHONEOS_DEPLOYMENT_TARGET=12.0 CODE_SIGNING_ALLOWED=NO build
+  CODE_SIGNING_ALLOWED=NO build
 ```
 
 ### Verification evidence
