@@ -232,11 +232,11 @@ Implementasikan kebijakan lifecycle di manager sebelum menghubungkannya dengan n
 
 Hubungkan draft dan intents ke store dan manager. Siapkan snapshot immutable untuk dipakai layar chat.
 
-- [ ] ViewModel adalah owner draft dan alasan penolakan. Draft dibersihkan setelah enqueue sukses; rapid tap mengonsumsi satu draft, teks sama yang diketik ulang menjadi UUID baru (`UI-04`, `QUE-05`).
-- [ ] Setelah enqueue berhasil, VM meminta manager drain. UI menerima snapshot koheren untuk history, connection, delivery, validation dan nonfatal error; tanpa canonical store kedua (`ARC-01`, `ARC-03`).
-- [ ] Verifikasi build dan UT-10 untuk rapid tap, penolakan/preservasi draft, enqueue offline/failed dengan kapasitas, dan pengiriman teks identik yang disengaja.
+- [x] ViewModel adalah owner draft dan alasan penolakan. Draft dibersihkan setelah enqueue sukses; rapid tap mengonsumsi satu draft, teks sama yang diketik ulang menjadi UUID baru (`UI-04`, `QUE-05`).
+- [x] Setelah enqueue berhasil, VM meminta manager drain. UI menerima snapshot koheren untuk history, connection, delivery, validation dan nonfatal error; tanpa canonical store kedua (`ARC-01`, `ARC-03`).
+- [x] Verifikasi build dan UT-10 untuk rapid tap, penolakan/preservasi draft, enqueue offline/failed dengan kapasitas, dan pengiriman teks identik yang disengaja.
 
-**Dependensi** T07, T14. **File** `Chat/ChatViewModel.swift`, `Chat/ChatSnapshot.swift` bila perlu, `MiniChat.swift`, `ChatViewModelTests.swift`. **Ukuran** M, hingga 4 file.
+**Dependensi** T07, T14. **File** `Chat/ChatViewModel.swift`, `Chat/ChatSnapshot.swift`, `Storage/MessageStore.swift`, `ChatViewModelTests.swift`. **Ukuran** M, 4 file.
 
 ### T18 — Render bubble dari riwayat sesi
 

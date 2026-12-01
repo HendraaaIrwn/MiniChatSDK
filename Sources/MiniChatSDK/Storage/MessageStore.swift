@@ -27,19 +27,18 @@ final class MessageStore {
         pendingIndices.map { history[$0] }
     }
 
+    func validationError(for text: String) -> EnqueueError? {
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return .blankText }
+        guard text.count <= Self.maximumCharacters else { return .tooManyCharacters }
+        guard text.utf8.count <= Self.maximumTextBytes else { return .textTooLarge }
+        guard pendingIndices.count < Self.maximumPending else { return .queueFull }
+        return nil
+    }
+
     @discardableResult
     func enqueue(_ text: String) throws -> ChatMessage {
-        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw EnqueueError.blankText
-        }
-        guard text.count <= Self.maximumCharacters else {
-            throw EnqueueError.tooManyCharacters
-        }
-        guard text.utf8.count <= Self.maximumTextBytes else {
-            throw EnqueueError.textTooLarge
-        }
-        guard pendingIndices.count < Self.maximumPending else {
-            throw EnqueueError.queueFull
+        if let error = validationError(for: text) {
+            throw error
         }
 
         let envelope = EchoEnvelope(id: UUID(), text: text)

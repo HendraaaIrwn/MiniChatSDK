@@ -156,3 +156,9 @@ The package suite passed 23 XCTest cases on iPhone 17e Simulator iOS 27.2, inclu
 A current socket generation earns health proof and restores the retry budget after a matching echo or a continuous 10-second idle window. Accepted enqueue cancels the idle timer before publishing the store snapshot. Starting a write also invalidates any idle window. After an echo empties the queue, the manager registers a fresh window before publishing the acknowledgement snapshot. A timer callback must match the active generation and token, with no pending head or ACK deadline.
 
 The package scheme passed 27 XCTest cases on iPhone 17e Simulator iOS 27.2. UT-05 and the applicable UT-07 cases verified early and late timer callbacks, duplicate handshake, cancelled idle-window replacement, reset after matching echo or full idle, and exhaustion during repeated handshakes and missing echoes. The example built successfully, and SwiftLint strict and SwiftFormat lint passed.
+
+## T17 · Draft state and chat snapshots (2026-12-01 WIB)
+
+M7 is based on M6 because the ViewModel depends on the store and delivery manager. It owns the draft, publishes immutable snapshots from canonical message history, and delegates connection intents and queue draining to the manager. Enqueue validates against the same rules that inform Send availability. Successful enqueue clears the draft before publishing; rejected input and full queues preserve it. An invalid reply appears in the snapshot as a nonfatal notice.
+
+The M7 package suite passed 31 XCTest cases on iPhone 17e Simulator iOS 27.2, including four UT-10/ViewModel tests. The example built successfully and SwiftLint strict and SwiftFormat lint passed. The separate M11 lifecycle tests enter the combined graph with T18, which connects these snapshots to the UIKit screen.
