@@ -1,5 +1,7 @@
 # Compatibility evidence
 
+The current manifest pins Starscream 4.0.8. Xcode 15.4 on Sonoma built and linked the standard consumer for iOS 12.0. The milestone reports below retain the outcomes from their original runs. [Current deployment evidence](ios12-build-evidence.md)
+
 ## T01 · Environment inventory (2026-12-01 WIB)
 
 - Local host: arm64, macOS 27.2.1 (26B131), Xcode 27.2 (27B52), Apple Swift 6.4.2.
@@ -50,7 +52,7 @@ A local two-client smoke check confirmed verbatim UTF-8 echo only to the sender,
 
 [Starscream source and license at the resolved revision](https://github.com/daltoniam/Starscream/tree/c6bfd1af48efcc9a9ad203665db12375ba6b145a) · [Apple Xcode support matrix](https://developer.apple.com/xcode/system-requirements/)
 
-Replay the original SDK diagnostic probe from the [M1 branch](https://github.com/HendraaaIrwn/MiniChatSDK/blob/feat/m1-compatibility-gate/docs/spikes/t05-starscream.patch) in a disposable checkout. The [patch on this branch](spikes/t05-starscream.patch) activates the exact candidate for the current example and session graph. The regular manifest awaits iOS 12 deployment evidence.
+Replay the original SDK diagnostic probe from [commit `a180aba`](https://github.com/HendraaaIrwn/MiniChatSDK/blob/a180aba/docs/spikes/t05-starscream.patch) in a disposable checkout. The [M12 candidate patch](https://github.com/HendraaaIrwn/MiniChatSDK/blob/9d6888e/docs/spikes/t05-starscream.patch) was used before the dependency was activated in the standard manifest. The regular manifest awaits iOS 12 deployment evidence.
 
 ```bash
 git apply docs/spikes/t05-starscream.patch
@@ -95,7 +97,7 @@ The SDK defines a main-actor transport contract. The Starscream adapter creates 
 
 Starscream 4.0.8 matches TLS schemes case-sensitively. The facade stores lowercase schemes so a valid uppercase `WSS` endpoint uses TLS. The adapter keeps Starscream's default certificate verification and leaves the host ATS configuration intact. [Upstream scheme detection and TLS trust at the reviewed revision](https://github.com/daltoniam/Starscream/tree/c6bfd1af48efcc9a9ad203665db12375ba6b145a/Sources)
 
-The adapter is compiled when Starscream is present. The [T05 spike patch](spikes/t05-starscream.patch) enables the exact candidate in a disposable checkout. The shared package manifest is still awaiting iOS 12 build/link evidence before activation of the dependency.
+The adapter is compiled when Starscream is present. The [historical T05 spike patch](https://github.com/HendraaaIrwn/MiniChatSDK/blob/9d6888e/docs/spikes/t05-starscream.patch) enables the exact candidate in a disposable checkout. The shared package manifest is still awaiting iOS 12 build/link evidence before activation of the dependency.
 
 The example built with the candidate linked, and the standard SDK test scheme passed UT-11. These checks used Xcode 27.2 and deployment override iOS 15 for the iOS 27.2 simulator. SwiftFormat lint and SwiftLint strict also passed.
 

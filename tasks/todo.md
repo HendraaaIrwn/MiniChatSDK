@@ -287,8 +287,8 @@ Render strip status, empty state, dan nonfatal feedback dari snapshot sesi yang 
 
 ### Checkpoint 7 — Alur chat lengkap
 
-- [ ] Clean simulator build. MT-01–07 menggambarkan happy path, keyboard/scroll, recovery otomatis, manual Retry dan invalid input, dengan hasil aktual.
-- [ ] Review example sebagai consumer package dan status dari sesi nyata.
+- [x] Clean simulator build dan demo WebSocket dengan manifest reguler lulus. Bukti MT-01–07 mencakup keyboard/scroll, recovery otomatis, manual Retry, dan input invalid.
+- [x] Example memakai produk Swift Package dan menampilkan status dari sesi WebSocket nyata.
 
 ## Fase 8 · Kesiapan perangkat
 
@@ -314,8 +314,8 @@ Hubungkan manager dengan lifecycle app dan pastikan sesi selesai hanya pada penu
 
 ### Checkpoint 8 — Kesiapan perangkat
 
-- [ ] MT-08/09, test suite simulator, format check dan strict lint lulus; status runtime iOS 12 siap dilaporkan sesuai evidence.
-- [ ] Review cleanup observer, weak callback, dan independent session.
+- [x] MT-08/09, test suite simulator, format check dan strict lint lulus. VoiceOver diuji pada iPhone 17 iOS 27.2.1. Runtime iOS 12 belum diuji karena perangkat tidak tersedia.
+- [x] Cleanup observer, weak callback, dan sesi independen ditinjau. Tes lifecycle dan isolasi sesi lulus.
 
 ## Fase 9 · Serah terima
 
@@ -333,7 +333,7 @@ Buat README reviewer-first dalam bahasa Inggris. Satukan bukti P0 yang telah dip
 
 Jalankan persis jalur reviewer dari clone terpisah dan catat bukti versi akhir sebelum menandai P0 siap.
 
-- [ ] MT-10 parsial. Clean clone publik, resolve Starscream, build simulator, 46 XCTest, format/lint, dan demo WebSocket FIFO otomatis serta Retry manual lulus. Build/link iOS 12 masih terblokir (`PKG-03`). Toolchain, command, scheme, destination, dan hasil dicatat di README.
+- [x] MT-10 lulus dengan manifest reguler. Clean clone, resolve Starscream, build simulator, 46 XCTest, format/lint, dan demo FIFO otomatis serta Retry manual lulus. Build/link iOS 12 lulus pada Xcode 15.4. Hasil dan toolchain dicatat di README.
 - [x] Perangkat iOS 12 tidak tersedia. MT-11 dicatat sebagai `runtime not tested` terpisah dari hasil build/link. Perintah membuka simulator dikoreksi untuk Device Hub dan diuji ulang (`DOC-02`).
 - [x] Peta acceptance P0 ditinjau dan gap dicatat. Riwayat Git, working tree clone, file ignore, shared scheme, lockfile, dan akses reviewer publik sudah diperiksa (`GIT-01–02`).
 
@@ -341,6 +341,6 @@ Jalankan persis jalur reviewer dari clone terpisah dan catat bukti versi akhir s
 
 ### Checkpoint 9 — Siap direview
 
-- [ ] Seluruh acceptance ID P0 punya bukti yang dapat ditelusuri. Tiga XCTest inti dan regresi P0 telah dijalankan, dengan hasil tercatat.
-- [ ] Clean clone, demo real echo/offline/recovery, lint/format dan build target iOS 12 lulus. Runtime iOS 12 dilaporkan sesuai hasil aktual.
+- [x] Bukti acceptance P0 dapat ditelusuri, termasuk tiga XCTest inti dan regresi P0. Uji runtime iOS 12 yang bersyarat tercatat sebagai belum diuji.
+- [x] Clean clone, demo real echo/offline/recovery, lint/format dan build/link target iOS 12 lulus. Runtime iOS 12 dilaporkan terpisah.
 - [x] README, history, lockfile, dan shared scheme siap dipakai reviewer. Gate yang masih menghalangi submission dicatat di README.

@@ -7,6 +7,7 @@ On 2026-12-01 WIB, the `MiniChatExample` consumer built and linked on the Sonoma
 | M1 diagnostic consumer | `a180aba` with its T05 patch | Pass | 12.0 | 12.0 | 12.0 |
 | M4 adapter and consumer | `1f43c83` with its T05 patch | Pass | 12.0 | 12.0 | 12.0 |
 | M12 integrated consumer | `9d6888e` with its T05 patch | Pass | 12.0 | 12.0 | 12.0 |
+| M12 standard manifest | `d0a9d79`, without a patch | Pass | 12.0 | 12.0 | 12.0 |
 
 The device build used the checked-in deployment setting and disabled signing. For each checkout, Xcode reported `BUILD SUCCEEDED`. The build settings reported `IPHONEOS_DEPLOYMENT_TARGET = 12.0`, `vtool` reported `minos 12.0`, and the application plist reported `MinimumOSVersion = 12.0`.
 

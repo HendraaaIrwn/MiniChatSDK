@@ -2,7 +2,7 @@
 
 MiniChatSDK is a Swift Package that provides a UIKit chat screen for a WebSocket echo service. It includes an in-memory outbox, ordered delivery, bounded reconnect, and a two-screen example app that consumes the package through its public API.
 
-The checked-in package runs its XCTest suite with an injected transport, and the regular example opens a chat shell. The live demo uses the pinned Starscream candidate in a disposable checkout. Enabling Starscream in the regular manifest depends on the iOS 12 build and link check. [Compatibility evidence](docs/compatibility.md#t05--starscream-transport-spike-2026-12-01-wib)
+The standard package includes Starscream 4.0.8 and powers the live example. The consumer builds and links for iOS 12.0 with Xcode 15.4. Runtime on an iOS 12 device remains untested. [Deployment evidence](docs/ios12-build-evidence.md)
 
 ## Quick start
 
@@ -24,11 +24,6 @@ In a second terminal, enter the repository root, list the simulators, and select
 xcrun simctl list devices available
 SIMULATOR_UDID=YOUR_SIMULATOR_UDID
 xcrun simctl bootstatus "$SIMULATOR_UDID" -b
-
-DEMO_DIR=$(mktemp -d "${TMPDIR:-/tmp}/minichat-demo.XXXXXX")
-git worktree add --detach "$DEMO_DIR" HEAD
-cd "$DEMO_DIR"
-git apply docs/spikes/t05-starscream.patch
 
 xcodebuild -project Example/MiniChatExample.xcodeproj -scheme MiniChatExample \
   -resolvePackageDependencies -derivedDataPath DerivedData/ReviewerDemo
@@ -88,11 +83,11 @@ The host owns navigation and configuration errors. The SDK owns connection feedb
 - **Storage and frame limits.** The outbox and history live in memory for the controller session. The outbox holds up to 100 pending entries, including failed ones. Text is limited to 2,000 Swift characters and 16 KiB of UTF-8. The SDK rejects text frames above 64 KiB before JSON decoding. The local server also enforces a 64 KiB WebSocket payload cap and closes binary frames. Starscream delivers complete messages to the adapter, so the SDK cap applies after the transport has assembled incoming data. [Store](Sources/MiniChatSDK/Storage/MessageStore.swift) · [Echo server](Server/server.js)
 - **Lifecycle.** Backgrounding closes the active socket and retains the queue. On foreground, a previously proven healthy connection gets one immediate attempt. Interrupted or unproven connections use the remaining retry budget. A cancelled back gesture or temporary overlay keeps the session. A completed dismissal stops it. Process termination loses in-memory data. [UIKit lifecycle](Sources/MiniChatSDK/Chat/ChatSessionLifecycle.swift)
 
-The transport candidate is Starscream **4.0.8**, resolved at `c6bfd1af48efcc9a9ad203665db12375ba6b145a`. Its custom engine is used for the iOS 12 candidate path. Confirm that revision during package resolution. [Candidate patch](docs/spikes/t05-starscream.patch) · [Upstream source](https://github.com/daltoniam/Starscream/tree/c6bfd1af48efcc9a9ad203665db12375ba6b145a)
+The transport is Starscream **4.0.8**, resolved at `c6bfd1af48efcc9a9ad203665db12375ba6b145a`. The adapter selects its custom engine. Confirm that revision during package resolution. [Example lockfile](Example/MiniChatExample.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved) · [Upstream source](https://github.com/daltoniam/Starscream/tree/c6bfd1af48efcc9a9ad203665db12375ba6b145a)
 
 ### Known limits and priorities
 
-1. Complete the iOS 12 build and link gate with Xcode 15.4 on macOS Sonoma 14.x or another supported toolchain. Test the runtime on an iOS 12 device when available. [Apple Xcode requirements](https://developer.apple.com/xcode/system-requirements/)
+1. Verify the runtime on an iOS 12 device when available. The iOS 12 build and link test passed on Xcode 15.4.
 2. Enforce the incoming byte cap in the transport before message assembly. The SDK currently caps decoding, and the demo server caps its own ingress.
 3. Add server-side idempotency keyed by message UUID before using the client for side-effecting delivery. A lost echo can cause the server to receive the same logical message again. The client suppresses duplicate acknowledgements within the current session.
 4. Add a heartbeat for half-open connections. Active sends have an acknowledgement deadline. A silent idle socket can remain apparently connected until the next operation. Evaluate persistent outbox storage and history pagination separately for sessions that must survive process termination or grow over time.
@@ -116,7 +111,7 @@ swiftlint lint --strict --config .swiftlint.yml
 
 ### iOS 12 deployment gate
 
-Run the device build from the disposable worktree with the candidate patch applied. Select a toolchain that supports deployment to iOS 12, such as Xcode 15.4 on Sonoma. This command checks build and link. Runtime verification requires an iOS 12 device.
+Run the device build from the repository root. Select a toolchain that supports deployment to iOS 12, such as Xcode 15.4 on Sonoma. This command checks build and link. Runtime verification requires an iOS 12 device.
 
 ```bash
 xcodebuild -project Example/MiniChatExample.xcodeproj -scheme MiniChatExample \
@@ -134,32 +129,34 @@ xcodebuild -project Example/MiniChatExample.xcodeproj -scheme MiniChatExample \
 | UT-07–09 | Pass | Duplicate, cancelled, and stale events, deadline races, invalid frames, and matching-echo validation. [Delivery tests](Tests/MiniChatSDKTests/ConnectionManagerDeliveryTests.swift) |
 | UT-10–12 | Pass | Draft validation and deduplication, URL validation and independent controller snapshots, and lifecycle retry accounting. [Lifecycle tests](Tests/MiniChatSDKTests/ConnectionManagerLifecycleTests.swift) |
 | Example schemes, package resolution and lint | Pass | Regular simulator build, disposable candidate build, and launch of the shared example scheme. SwiftLint 0.65.1 strict and SwiftFormat 0.64.7 lint passed. |
-| MT-01, MT-05, MT-06 | Pass on candidate | Connect/empty state, FIFO after server restart, and exhaustion followed by one manual Retry connection. [T21 evidence](docs/compatibility.md#t21--connection-states-and-retry-2026-12-01-wib) |
+| MT-01, MT-05, MT-06 | Pass | Connect/empty state, FIFO after server restart, and exhaustion followed by one manual Retry connection. [T21 evidence](docs/compatibility.md#t21--connection-states-and-retry-2026-12-01-wib) |
 | MT-02 | Pass on candidate | Message directions, multiline text, long-word wrapping and row reuse, and correct echo and status. Emoji and exact Unicode preservation were also checked by XCTest. [T18–T19 evidence](docs/compatibility.md#t18--uikit-message-bubbles-2026-12-01-wib) |
 | MT-03, MT-04 | Pass on candidate | Portrait and landscape keyboard, drag-to-dismiss, iPad floating keyboard, and reading position during delayed echoes. Physical keyboard untested. [T20 evidence](docs/compatibility.md#t20--keyboard-layout-and-reading-position-2026-12-01-wib) |
 | MT-07 | Pass on candidate | Rapid tap, whitespace, oversized drafts, and full queue. [T19 evidence](docs/compatibility.md#t19--composer-and-send-flow-2026-12-01-wib) |
 | MT-08 | Pass on candidate | Cancelled and completed back gestures, modal dismissal, independent reopen, and foreground resend with the same ID. [T23 evidence](docs/compatibility.md#t23--uikit-session-lifecycle-2026-12-01-wib) |
-| MT-09 | Partial | Light and dark, largest Dynamic Type, and automated accessibility checks passed. Audible VoiceOver on a physical device remains untested. [T22 evidence](docs/compatibility.md#t22--accessibility-and-appearance-2026-12-01-wib) |
-| iOS 12 build and link | Blocked | Xcode 27.2 refused deployment target 12.0 before compiling. T05 remains open. |
-| MT-10 clean-clone sign-off | Partial | The simulator replay and repository checks are recorded below. The iOS 12 build and link gate still blocks sign-off. |
+| MT-09 | Pass | Light and dark, largest Dynamic Type, and automated accessibility checks passed. A VoiceOver walkthrough on iPhone 17 confirmed the controls and both message directions. [T22 evidence](docs/compatibility.md#t22--accessibility-and-appearance-2026-12-01-wib) |
+| iOS 12 build and link | Pass | Xcode 15.4 on Sonoma built the standard consumer. Build settings, app plist, and Mach-O minimum were 12.0. [Deployment evidence](docs/ios12-build-evidence.md) |
+| MT-10 clean-clone sign-off | Pass | The simulator demo and tests use the standard manifest. The iOS 12 consumer built and linked on Sonoma. |
 | MT-11 iOS 12 runtime | Not run | No iOS 12 device was available. |
 
 ### T25 clean-clone replay
 
 On 2026-12-01 WIB, the public `docs/m12-reviewer-guide` branch cloned without a credential helper at commit `0ff2ea312e602bf5b5d928bfffa31dd5fff4ee4e`. The replay used macOS 27.2.1 (26B131), Xcode 27.2 (27B52), and Apple Swift 6.4.2. The example uses the `MiniChatExample` shared scheme. The `MiniChatSDK` scheme ran 46 tests with zero failures on iPhone 17e Simulator, iOS 27.2.
 
-The regular simulator build, `npm ci`, SwiftFormat 0.64.7, and SwiftLint 0.65.1 strict passed. The disposable worktree resolved Starscream 4.0.8 at `c6bfd1af48efcc9a9ad203665db12375ba6b145a` and built, installed, and launched the example on iPhone 18 Pro Simulator, iOS 27.2. The original clone stayed clean. The Node lockfile and shared scheme are tracked. Build caches, IDE user state, Node dependencies, and common credential file patterns are ignored. The candidate SwiftPM resolution is generated in the disposable worktree.
+The regular simulator build, `npm ci`, SwiftFormat 0.64.7, and SwiftLint 0.65.1 strict passed. The disposable worktree resolved Starscream 4.0.8 at `c6bfd1af48efcc9a9ad203665db12375ba6b145a` and built, installed, and launched the example on iPhone 18 Pro Simulator, iOS 27.2. The original clone stayed clean. The Node lockfile and shared scheme are tracked. Build caches, IDE user state, Node dependencies, and common credential file patterns are ignored. The activated project tracks the package resolution for both the package and its example consumer.
 
 The UI replay drove the installed `org.minichat.sdk.example` app from the shared scheme. It used the checked-in echo server via `npm start` and stopped it with SIGINT, the signal sent by Control-C. A short message echoed, a double tap sent one multiline draft, and offline `A`, `B`, `C` echoed in order after automatic recovery. After the next outage exhausted the retry budget, `D` and `E` appeared as **Failed** and echoed in order after manual Retry.
 
-The generic device build with the candidate and `IPHONEOS_DEPLOYMENT_TARGET=12.0` failed before compilation because Xcode 27.2 accepts targets starting at iOS 15. A local Sonoma/Xcode 15.4 VM download was in progress during verification. The connected physical iPhone ran iOS 27.2.1. **iOS 12 build and link remain blocked. iOS 12 runtime was not tested.**
+The initial Xcode 27.2 attempt rejected deployment target 12.0. The follow-up on Sonoma 14.8.3 with Xcode 15.4 built and linked the standard consumer at iOS 12.0. The available physical iPhone ran iOS 27.2.1. **iOS 12 runtime was not tested.** [Deployment evidence](docs/ios12-build-evidence.md)
+
+The standard manifest was then tested in a separate checkout without applying a patch. The 46 XCTest cases and the simulator build passed. The reviewer UI replay exercised the app installed from the shared scheme with the checked-in WebSocket server. The on-device VoiceOver walkthrough confirmed Connected, Message, Send, “Outgoing, Tes, Sent”, and “Incoming, Tes”.
 
 | P0 acceptance group | Review outcome |
 | --- | --- |
 | GIT-01–02, DOC-01–02 | Public clone, incremental history, shared scheme, server lockfile, and reviewer instructions checked. |
-| PKG-01–03, API-01–03 | Manifest, package consumer, and configuration tests passed. PKG-03 remains open for iOS 12 build and link. |
-| UI-01–09 | Simulator and candidate evidence is listed above. Audible VoiceOver and the iOS 12 light fallback remain open on devices. |
-| NET-01–06, QUE-01–05, EX-01–03 | Deterministic regressions and live candidate evidence cover connection, recovery, FIFO, and demo flows. The regular manifest still awaits T05 before enabling the live transport. |
+| PKG-01–03, API-01–03 | Manifest, package consumer, and configuration tests passed. PKG-03 build and link passed on Xcode 15.4. The iOS 12 runtime result is recorded separately. |
+| UI-01–09 | Simulator appearance and accessibility checks and a physical VoiceOver walkthrough passed. iOS 12 device appearance remains untested. |
+| NET-01–06, QUE-01–05, EX-01–03 | Deterministic regressions and live candidate evidence cover connection, recovery, FIFO, and demo flows. The regular manifest enables the verified transport. |
 | TST-01–03, ARC-01–03, QLT-01–03 | XCTest, lifecycle and ownership review, and quality checks are documented. The recorded Ponytail revision is in the compatibility log. |
 
 For future replays, record the commit, toolchain, simulator or device, resolved dependency revision, and outcomes of the verification commands and demo steps. Record build and link results separately from device runtime results. [PRD](docs/PRD.md) · [Compatibility log](docs/compatibility.md) · [P0 evidence map](tasks/plan.md#peta-bukti-p0) · [Milestone checklist](tasks/todo.md)
