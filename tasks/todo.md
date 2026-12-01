@@ -287,8 +287,8 @@ Render strip status, empty state, dan nonfatal feedback dari snapshot sesi yang 
 
 ### Checkpoint 7 — Alur chat lengkap
 
-- [ ] Clean simulator build. MT-01–07 menggambarkan happy path, keyboard/scroll, recovery otomatis, manual Retry dan invalid input, dengan hasil aktual.
-- [ ] Review example sebagai consumer package dan status dari sesi nyata.
+- [x] Clean simulator build dan demo WebSocket dengan manifest reguler lulus. Bukti MT-01–07 mencakup keyboard/scroll, recovery otomatis, manual Retry, dan input invalid.
+- [x] Example memakai produk Swift Package dan menampilkan status dari sesi WebSocket nyata.
 
 ## Fase 8 · Kesiapan perangkat
 
