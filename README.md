@@ -8,13 +8,16 @@ The standard package includes Starscream 4.0.8 and powers the live example. The 
 
 The commands below were verified with Xcode 27.2 (27B52), Apple Swift 6.4.2, and an iPhone 17e or iPhone 18 Pro simulator running iOS 27.2. The server used Node.js 26.13.1, npm 11.20.0, and `ws` 8.23.1 from `Server/package-lock.json`. Install an iOS simulator runtime in Xcode before running the example.
 
-In the first terminal, clone the repository. While the M12 review branch is open, switch to it before starting the echo server. Once this guide is on the default branch, use the default checkout.
+In the first terminal, clone the repository.
 
 ```bash
 git clone https://github.com/HendraaaIrwn/MiniChatSDK.git
 cd MiniChatSDK
-# During the M12 review only:
-git switch --track origin/docs/m12-reviewer-guide
+```
+
+While the M12 PR is open, run `git switch --track origin/docs/m12-reviewer-guide`. Once this guide is on the default branch, start from the default checkout.
+
+```bash
 (cd Server && npm ci && npm start)
 ```
 
@@ -127,7 +130,7 @@ xcodebuild -project Example/MiniChatExample.xcodeproj -scheme MiniChatExample \
 
 | Check | Status | Evidence |
 | --- | --- | --- |
-| Package XCTest | Pass | 46 tests, 0 failures on iPhone 17e Simulator, iOS 27.2. |
+| Package XCTest | Pass | 47 tests, 0 failures on iPhone 17e Simulator, iOS 27.2. |
 | UT-01–03 | Pass | Five-attempt exhaustion, offline FIFO drain, and handshake/reconnect transitions. [Tests](Tests/MiniChatSDKTests) |
 | UT-04–06 | Pass | Stable pending IDs, acknowledgement and health-proof behavior, failed queue, and manual Retry. [T13–T15 evidence](docs/compatibility.md#t13--echo-acknowledgement-deadline-2026-12-01-wib) |
 | UT-07–09 | Pass | Duplicate, cancelled, and stale events, deadline races, invalid frames, and matching-echo validation. [Delivery tests](Tests/MiniChatSDKTests/ConnectionManagerDeliveryTests.swift) |
@@ -145,22 +148,18 @@ xcodebuild -project Example/MiniChatExample.xcodeproj -scheme MiniChatExample \
 
 ### T25 clean-clone replay
 
-On 2026-12-01 WIB, the public `docs/m12-reviewer-guide` branch cloned without a credential helper at commit `0ff2ea312e602bf5b5d928bfffa31dd5fff4ee4e`. The replay used macOS 27.2.1 (26B131), Xcode 27.2 (27B52), and Apple Swift 6.4.2. The example uses the `MiniChatExample` shared scheme. The `MiniChatSDK` scheme ran 46 tests with zero failures on iPhone 17e Simulator, iOS 27.2.
+On 2026-12-02 WIB, the public repository cloned with the credential helper disabled. The checkout of `docs/m12-reviewer-guide` at `548dbb94de2d54204215d1f927284599edbf2442` used the checked-in manifest, which resolved Starscream 4.0.8 at `c6bfd1af48efcc9a9ad203665db12375ba6b145a`. Xcode 27.2 (27B52) ran 47 tests with zero failures on iPhone 17e Simulator, iOS 27.2, and built the shared example scheme. `npm ci`, SwiftFormat 0.64.7, and SwiftLint 0.65.1 strict passed. The checkout stayed clean with both package resolution files, the shared scheme, and the Node lockfile tracked.
 
-The regular simulator build, `npm ci`, SwiftFormat 0.64.7, and SwiftLint 0.65.1 strict passed. The disposable worktree resolved Starscream 4.0.8 at `c6bfd1af48efcc9a9ad203665db12375ba6b145a` and built, installed, and launched the example on iPhone 18 Pro Simulator, iOS 27.2. The original clone stayed clean. The Node lockfile and shared scheme are tracked. Build caches, IDE user state, Node dependencies, and common credential file patterns are ignored. The activated project tracks the package resolution for both the package and its example consumer.
+The reviewer UI replay on iPhone 18 Pro Simulator used the app built from that checkout with the shared scheme and the checked-in echo server. It covered a short message, one multiline send from a double tap, ordered delivery of offline `A`, `B`, and `C` after automatic recovery, and delivery of `D` and `E` after retry exhaustion and manual Retry.
 
-The UI replay drove the installed `org.minichat.sdk.example` app from the shared scheme. It used the checked-in echo server via `npm start` and stopped it with SIGINT, the signal sent by Control-C. A short message echoed, a double tap sent one multiline draft, and offline `A`, `B`, `C` echoed in order after automatic recovery. After the next outage exhausted the retry budget, `D` and `E` appeared as **Failed** and echoed in order after manual Retry.
-
-The initial Xcode 27.2 attempt rejected deployment target 12.0. The follow-up on Sonoma 14.8.3 with Xcode 15.4 built and linked the standard consumer at iOS 12.0. The available physical iPhone ran iOS 27.2.1. **iOS 12 runtime was not tested.** [Deployment evidence](docs/ios12-build-evidence.md)
-
-The standard manifest was then tested in a separate checkout without applying a patch. The 46 XCTest cases and the simulator build passed. The reviewer UI replay exercised the app installed from the shared scheme with the checked-in WebSocket server. The on-device VoiceOver walkthrough confirmed Connected, Message, Send, “Outgoing, Tes, Sent”, and “Incoming, Tes”.
+Xcode 15.4 on Sonoma 14.8.3 built and linked the same reviewed checkout using the target in the project. Build settings, Mach-O, and app plist reported iOS 12.0. **iOS 12 runtime was not tested.** The earlier on-device VoiceOver walkthrough used iPhone 17 with iOS 27.2.1. [Deployment evidence](docs/ios12-build-evidence.md) · [Accessibility evidence](docs/compatibility.md#t22-device-follow-up-2026-12-01-wib)
 
 | P0 acceptance group | Review outcome |
 | --- | --- |
 | GIT-01–02, DOC-01–02 | Public clone, incremental history, shared scheme, server lockfile, and reviewer instructions checked. |
 | PKG-01–03, API-01–03 | Manifest, package consumer, and configuration tests passed. PKG-03 build and link passed on Xcode 15.4. The iOS 12 runtime result is recorded separately. |
 | UI-01–09 | Simulator appearance and accessibility checks and a physical VoiceOver walkthrough passed. iOS 12 device appearance remains untested. |
-| NET-01–06, QUE-01–05, EX-01–03 | Deterministic regressions and live candidate evidence cover connection, recovery, FIFO, and demo flows. The regular manifest enables the verified transport. |
+| NET-01–06, QUE-01–05, EX-01–03 | Deterministic regressions and the live reviewer replay cover connection, recovery, FIFO, and demo flows with the regular manifest. |
 | TST-01–03, ARC-01–03, QLT-01–03 | XCTest, lifecycle and ownership review, and quality checks are documented. The recorded Ponytail revision is in the compatibility log. |
 
 For future replays, record the commit, toolchain, simulator or device, resolved dependency revision, and outcomes of the verification commands and demo steps. Record build and link results separately from device runtime results. [PRD](docs/PRD.md) · [Compatibility log](docs/compatibility.md) · [P0 evidence map](tasks/plan.md#peta-bukti-p0) · [Milestone checklist](tasks/todo.md)

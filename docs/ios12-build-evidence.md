@@ -9,6 +9,8 @@ On 2026-12-01 WIB, the `MiniChatExample` consumer built and linked on the Sonoma
 | M12 integrated consumer | `9d6888e` with its T05 patch | Pass | 12.0 | 12.0 | 12.0 |
 | M12 standard manifest | `d0a9d79`, without a patch | Pass | 12.0 | 12.0 | 12.0 |
 
+On 2026-12-02 WIB, the public M12 checkout at `548dbb9` also built and linked on the same Sonoma/Xcode pairing. The build used the project deployment setting with signing disabled, and the effective setting, app plist, and Mach-O all reported iOS 12.0.
+
 The device build used the checked-in deployment setting and disabled signing. For each checkout, Xcode reported `BUILD SUCCEEDED`. The build settings reported `IPHONEOS_DEPLOYMENT_TARGET = 12.0`, `vtool` reported `minos 12.0`, and the application plist reported `MinimumOSVersion = 12.0`.
 
 ```bash

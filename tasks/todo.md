@@ -325,7 +325,7 @@ Buat README reviewer-first dalam bahasa Inggris. Satukan bukti P0 yang telah dip
 
 - [x] Quick start berisi tool/version aktual, `npm ci`/`npm start`, project/scheme/destination, endpoint dan hasil yang diharapkan, dua metode publik beserta error handling, serta cara mendemokan recovery/FIFO/Retry (`DOC-01`).
 - [x] Catat MVVM, kompatibilitas/dependency pin, semantics echo, budget/reset dan health proof, in-memory queue, risiko server duplicate/half-open, frame cap yang tersedia di adapter, keterbatasan lifecycle dan perbaikan terurut (`DOC-02`).
-- [x] Verifikasi panduan terhadap 46 XCTest, hasil lint/format, bukti MT-01–09 dan hasil replay command. README membedakan build/link iOS 12 yang lulus, runtime iOS 12 yang belum diuji, dan verifikasi clean clone pada T25.
+- [x] Verifikasi panduan terhadap 47 XCTest, hasil lint/format, bukti MT-01–09 dan hasil replay command. README membedakan build/link iOS 12 yang lulus, runtime iOS 12 yang belum diuji, dan verifikasi clean clone pada T25.
 
 **Dependensi** T22, T23. **File** `README.md`. **Ukuran** XS, 1 file.
 
@@ -333,7 +333,7 @@ Buat README reviewer-first dalam bahasa Inggris. Satukan bukti P0 yang telah dip
 
 Jalankan persis jalur reviewer dari clone terpisah dan catat bukti versi akhir sebelum menandai P0 siap.
 
-- [x] MT-10 lulus dengan manifest reguler. Clean clone, resolve Starscream, build simulator, 46 XCTest, format/lint, dan demo FIFO otomatis serta Retry manual lulus. Build/link iOS 12 lulus pada Xcode 15.4. Hasil dan toolchain dicatat di README.
+- [x] MT-10 lulus dengan manifest reguler. Clean clone, resolve Starscream, build simulator, 47 XCTest, format/lint, dan demo FIFO otomatis serta Retry manual lulus. Build/link iOS 12 lulus pada Xcode 15.4. Hasil dan toolchain dicatat di README.
 - [x] Perangkat iOS 12 tidak tersedia. MT-11 dicatat sebagai `runtime not tested` terpisah dari hasil build/link. Perintah membuka simulator dikoreksi untuk Device Hub dan diuji ulang (`DOC-02`).
 - [x] Peta acceptance P0 ditinjau dan gap dicatat. Riwayat Git, working tree clone, file ignore, shared scheme, lockfile, dan akses reviewer publik sudah diperiksa (`GIT-01–02`).
 
