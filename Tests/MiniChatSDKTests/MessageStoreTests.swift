@@ -45,13 +45,15 @@ final class MessageStoreTests: XCTestCase {
     @MainActor
     func testPendingCapacityIncludesFailedAndPreservesExistingMessages() throws {
         let store = MessageStore()
-        let first = try store.enqueue("first", initiallyFailed: true)
+        store.failPending()
+        let first = try store.enqueue("first")
         for index in 1 ..< 100 {
             try store.enqueue("message \(index)")
         }
         let before = store.pendingMessages
         XCTAssertEqual(first.kind, .outgoing(.failed))
         XCTAssertEqual(before.count, 100)
+        XCTAssertTrue(before.allSatisfy { $0.kind == .outgoing(.failed) })
         XCTAssertThrowsError(try store.enqueue("overflow")) { error in
             XCTAssertEqual(error as? MessageStore.EnqueueError, .queueFull)
         }

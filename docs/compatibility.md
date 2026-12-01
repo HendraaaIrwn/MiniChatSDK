@@ -144,3 +144,9 @@ The package suite passed 19 XCTest cases on iPhone 17e Simulator iOS 27.2, inclu
 Each outgoing head receives a 10-second ACK deadline before the write. Timeout or a write failure starts one recovery and requeues the same head at the front. A matching echo cancels its own deadline. Late write callbacks and timer callbacks are checked against the active connection generation, token, and message UUID. Starscream reports write completion without a per-write error, so socket errors and the ACK deadline cover failures on that adapter.
 
 The package suite passed 22 XCTest cases on iPhone 17e Simulator iOS 27.2, including UT-04 and UT-08 coverage for stalled writes, missing and early echoes, stale callbacks, and retransmission in FIFO order. The example built both with the regular manifest and with the Starscream candidate enabled in a disposable checkout. Strict SwiftLint and SwiftFormat lint passed.
+
+## T14 · Exhausted queue and manual retry (2026-12-01 WIB)
+
+Exhaustion changes pending messages to failed in one store update. New valid messages also enter failed while capacity remains. Confirmed history, message IDs, and pending order are preserved. Manual Retry moves the manager to connecting, restores the pending queue to queued, resets the automatic budget, and starts one immediate attempt. Reentrant or repeated Retry calls in other states are ignored.
+
+The package suite passed 23 XCTest cases on iPhone 17e Simulator iOS 27.2, including UT-06 and the duplicate Retry cases from UT-07. The test verified a fresh automatic retry after a failed manual attempt and FIFO delivery after recovery. The example build, strict SwiftLint, and SwiftFormat lint passed using the same local simulator settings as T09.

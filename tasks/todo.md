@@ -195,11 +195,11 @@ Tambahkan deadline echo 10 detik yang mencakup write macet dan pertahankan ident
 
 Sambungkan exhaustion dan manual Retry ke delivery status tanpa mengubah ID dan urutan.
 
-- [ ] Exhaustion menandai semua pending failed. Send valid berikutnya masuk failed jika ada slot. Send dalam failed tidak mengatur ulang budget atau memulai socket (`QUE-04`).
-- [ ] Manual Retry dari failed mengembalikan pending ke queued dalam urutan semula, mengatur counter ke nol dan memulai satu attempt langsung. Retry ganda saat connecting/reconnecting/connected diabaikan (`NET-03`, `NET-05`).
-- [ ] Verifikasi build, UT-06 dan bagian duplicate Retry UT-07. Amati status queue dan jumlah socket sebelum serta sesudah Retry.
+- [x] Exhaustion menandai semua pending failed. Send valid berikutnya masuk failed jika ada slot. Send dalam failed tidak mengatur ulang budget atau memulai socket (`QUE-04`).
+- [x] Manual Retry dari failed mengembalikan pending ke queued dalam urutan semula, mengatur counter ke nol dan memulai satu attempt langsung. Retry ganda saat connecting/reconnecting/connected diabaikan (`NET-03`, `NET-05`).
+- [x] Verifikasi build, UT-06 dan bagian duplicate Retry UT-07. Amati status queue dan jumlah socket sebelum serta sesudah Retry.
 
-**Dependensi** T13. **File** `Networking/ConnectionManager.swift`, `Storage/MessageStore.swift`, `ConnectionManagerDeliveryTests.swift`. **Ukuran** M, 3 file.
+**Dependensi** T13. **File** `Networking/ConnectionManager.swift`, `Storage/MessageStore.swift`, `ConnectionManagerManualRetryTests.swift`, `MessageStoreTests.swift`. **Ukuran** M, 4 file.
 
 ### T15 — Buktikan kesehatan generation
 

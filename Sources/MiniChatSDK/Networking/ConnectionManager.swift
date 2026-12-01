@@ -53,6 +53,13 @@ final class ConnectionManager {
         beginAttempt()
     }
 
+    func retry() {
+        guard state == .failed, !stopped else { return }
+
+        retriesUsed = 0
+        beginAttempt(restoringFailedQueue: true)
+    }
+
     func stop() {
         guard !stopped else { return }
 
@@ -89,10 +96,14 @@ final class ConnectionManager {
         }
     }
 
-    private func beginAttempt() {
+    private func beginAttempt(restoringFailedQueue: Bool = false) {
         state = .connecting
         generation += 1
         let attempt = generation
+        if restoringFailedQueue {
+            store.restorePendingForRetry()
+            guard generation == attempt else { return }
+        }
         let socket = makeTransport(url)
         transport = socket
         socket.onEvent = { [weak self] event in
@@ -191,7 +202,13 @@ final class ConnectionManager {
         invalidateAcknowledgementDeadline()
         socket?.onEvent = nil
         socket?.disconnect()
-        store.requeueInFlight()
+
+        guard state == nextState else { return }
+        if nextState == .failed {
+            store.failPending()
+        } else {
+            store.requeueInFlight()
+        }
 
         guard state == nextState else { return }
         if case let .reconnecting(attempt) = nextState {

@@ -16,6 +16,7 @@ final class MessageStore {
     private(set) var history: [ChatMessage] = []
     var onChange: (([ChatMessage]) -> Void)?
     private var pendingIndices: [Int] = []
+    private var enqueueStatus: ChatMessage.DeliveryStatus = .queued
 
     var pendingHead: ChatMessage? {
         pendingIndices.first.map { history[$0] }
@@ -26,7 +27,7 @@ final class MessageStore {
     }
 
     @discardableResult
-    func enqueue(_ text: String, initiallyFailed: Bool = false) throws -> ChatMessage {
+    func enqueue(_ text: String) throws -> ChatMessage {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw EnqueueError.blankText
         }
@@ -43,7 +44,7 @@ final class MessageStore {
         let envelope = EchoEnvelope(id: UUID(), text: text)
         _ = try envelope.encodeTextFrame()
 
-        let message = ChatMessage(id: envelope.id, text: text, kind: .outgoing(initiallyFailed ? .failed : .queued))
+        let message = ChatMessage(id: envelope.id, text: text, kind: .outgoing(enqueueStatus))
         pendingIndices.append(history.count)
         history.append(message)
         onChange?(history)
@@ -63,6 +64,24 @@ final class MessageStore {
         guard let index = pendingIndices.first, history[index].kind == .outgoing(.sending) else { return }
 
         history[index].kind = .outgoing(.queued)
+        onChange?(history)
+    }
+
+    func failPending() {
+        setPendingStatus(.failed)
+    }
+
+    func restorePendingForRetry() {
+        setPendingStatus(.queued)
+    }
+
+    private func setPendingStatus(_ status: ChatMessage.DeliveryStatus) {
+        enqueueStatus = status
+        guard !pendingIndices.isEmpty else { return }
+
+        for index in pendingIndices {
+            history[index].kind = .outgoing(status)
+        }
         onChange?(history)
     }
 
