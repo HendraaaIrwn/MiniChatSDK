@@ -37,3 +37,29 @@ xcrun simctl launch 3930EC47-1F88-4E18-8D3E-08F554303D53 org.minichat.sdk.exampl
 `npm ci` and `npm start` passed on Node.js 26.13.1 with npm 11.20.0 and locked `ws` 8.23.1. The default endpoint is `ws://127.0.0.1:8080`. `MINICHAT_HOST` can select a trusted LAN bind address when testing a physical device.
 
 A local two-client smoke check confirmed verbatim UTF-8 echo only to the sender, acceptance at 64 KiB, rejection above 64 KiB with close code 1009, and binary rejection with close code 1003. SIGINT closed an active client and a new server process immediately reused port 8080 and echoed again.
+
+## T05 · Starscream transport spike (2026-12-01 WIB)
+
+| Evidence | Result |
+|---|---|
+| Dependency review and resolution | Xcode resolved Starscream 4.0.8 at commit `c6bfd1af48efcc9a9ad203665db12375ba6b145a` in the spike checkout. The manifest declares Swift tools 5.3 and no Apple-platform dependency. Its conditional `swift-nio-zlib-support` entry is Linux-only. The license is Apache 2.0. |
+| Engine used | The probe passed `useCustomEngine: true`. Upstream selects `WSEngine` with `TCPTransport` on iOS 12 and later on this path. The probe kept Starscream's default security configuration. |
+| Simulator transport | Passed on iPhone 17e, iOS 27.2, Xcode 27.2, with the iOS 15 simulator build override. The app logged handshake, write completion, exact matching text echo, and local cancellation after disconnect. A temporary server close observer confirmed close code 1000. |
+| iOS 12 build and link | Pending. The local `generic/platform=iOS` build was attempted with deployment 12.0. Xcode 27.2 refused the 12.0 deployment target before compilation because its supported range starts at 15.0. |
+| iOS 12 runtime | Not tested. No iOS 12 device was available. |
+
+[Starscream source and license at the resolved revision](https://github.com/daltoniam/Starscream/tree/c6bfd1af48efcc9a9ad203665db12375ba6b145a) · [Apple Xcode support matrix](https://developer.apple.com/xcode/system-requirements/)
+
+Replay the [spike patch](spikes/t05-starscream.patch) in a disposable checkout of the milestone branch. The patch adds the exact candidate to the package for the run and starts the probe from the SDK screen. The production package remains dependency-free pending the deployment gate.
+
+```bash
+git apply docs/spikes/t05-starscream.patch
+xcodebuild -project Example/MiniChatExample.xcodeproj -scheme MiniChatExample \
+  -resolvePackageDependencies
+xcodebuild -project Example/MiniChatExample.xcodeproj -scheme MiniChatExample \
+  -destination 'generic/platform=iOS' -showBuildSettings
+xcodebuild -project Example/MiniChatExample.xcodeproj -scheme MiniChatExample \
+  -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
+```
+
+Run the deployment commands on Xcode 15.4/Sonoma or another supported pairing. For the simulator transport replay, start T04 with `cd Server && npm ci && npm start`, build for an available iOS simulator, and launch the example. Use `log show` inside that simulator with the predicate `subsystem == "org.minichat.sdk.example" AND category == "TransportSpike"`. The successful probe displays “WebSocket spike passed.” Xcode 27.2 requires `IPHONEOS_DEPLOYMENT_TARGET=15.0` for this local simulator-only replay.

@@ -78,9 +78,11 @@ Buat endpoint repeatable untuk spike dan reviewer demo.
 
 Uji Starscream `4.0.8` sebagai kandidat pertama melalui consumer. Evaluasi satu alternatif bila kandidat tidak lolos, tetap pada target `.iOS(.v12)`.
 
-- [ ] Periksa manifest tag, dependency transitif, lisensi, Swift tools, API availability dan engine transport yang dipilih di iOS 12. Resolve dan pin versi yang terbukti memenuhi gate (`PKG-03`).
-- [ ] Build dan link consumer pada deployment iOS 12 dengan toolchain yang mendukung. Buktikan handshake, write, matching echo, dan disconnect via server T04 pada runtime tersedia (`NET-01`, `EX-02`).
-- [ ] Verifikasi dengan build `generic/platform=iOS`, settings efektif, dan log demo nyata. Rekam versi, command, target, device/runtime, hasil build/link, dan status runtime iOS 12 secara terpisah. Bersihkan kode spike yang tidak akan dipakai kembali.
+- [x] Periksa manifest tag, dependency transitif Apple, lisensi, Swift tools, dan jalur engine iOS 12. Resolve Starscream 4.0.8 dalam checkout spike.
+- [ ] Pin dependency di package setelah build/link target iOS 12 lulus (`PKG-03`).
+- [x] Buktikan handshake, write, matching echo, dan disconnect via server T04 pada runtime tersedia (`NET-01`, `EX-02`). Smoke test lulus di iOS 27.2 dengan build override iOS 15.
+- [ ] Build dan link consumer pada deployment iOS 12 dengan toolchain yang mendukung. Xcode 27.2 menolak target iOS 12 sebelum kompilasi.
+- [ ] Rekam ulang build `generic/platform=iOS` yang lulus dan settings efektif dari toolchain yang kompatibel. Bukti simulator dan percobaan build lokal tersimpan di [catatan kompatibilitas](../docs/compatibility.md). Probe tersedia sebagai patch untuk checkout sementara.
 
 **Dependensi** T01, T03, T04. **File** `Package.swift`, `Package.resolved` consumer, probe atau adapter internal sementara, titik integrasi consumer/facade, catatan bukti gate. **Ukuran** M, hingga 5 file.
 
