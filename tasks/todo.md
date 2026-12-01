@@ -168,16 +168,16 @@ Tambahkan store kanonis per sesi dan kontrak envelope `{id,text}` untuk pengirim
 
 Hubungkan store dan manager supaya pengiriman online maupun offline masuk antrean sebelum transport write.
 
-- [ ] A/B/C offline tidak menulis ke socket. Sesudah handshake, manager hanya mengirim satu head. Echo dengan UUID dan teks cocok pada generation aktif menandai sent, melepas head, dan menambahkan satu incoming record dengan UUID UI tersendiri yang berkorelasi ke outgoing sebelum drain berikutnya (`QUE-01–02`).
-- [ ] Abaikan duplicate dan stale echo. Malformed, binary, oversized, foreign ID atau teks tidak cocok tidak mengubah head atau menambah bubble. Laporkan invalid frame secara nonfatal bila berguna (`QUE-03`).
-- [ ] Verifikasi build, UT-02 dan UT-09 dengan A/B/C, event invalid/current/stale, echo duplikat, dan satu snapshot konsisten per perubahan store.
+- [x] A/B/C offline tidak menulis ke socket. Sesudah handshake, manager hanya mengirim satu head. Echo dengan UUID dan teks cocok pada generation aktif menandai sent, melepas head, dan menambahkan satu incoming record dengan UUID UI tersendiri yang berkorelasi ke outgoing sebelum drain berikutnya (`QUE-01–02`).
+- [x] Abaikan duplicate dan stale echo. Malformed, binary, oversized, foreign ID atau teks tidak cocok tidak mengubah head atau menambah bubble. Laporkan invalid frame secara nonfatal bila berguna (`QUE-03`).
+- [x] Verifikasi build, UT-02 dan UT-09 dengan A/B/C, event invalid/current/stale, echo duplikat, dan satu snapshot konsisten per perubahan store.
 
-**Dependensi** T10, T11. **File** `Networking/ConnectionManager.swift`, `Storage/MessageStore.swift`, `ConnectionManagerDeliveryTests.swift`, `TestDoubles/MockTransport.swift`. **Ukuran** M, 4 file.
+**Dependensi** T10, T11. **File** `Networking/ConnectionManager.swift`, `Storage/MessageStore.swift`, `ConnectionManagerDeliveryTests.swift`, `ConnectionManagerTests.swift`, `TestDoubles/MockTransport.swift`. **Ukuran** M, 5 file.
 
 ### Checkpoint 4 — Pengiriman FIFO
 
-- [ ] UT-01–03 lulus, dengan core tests bebas jaringan. Invalid frame dan duplicate echo tidak mengubah queue.
-- [ ] Build consumer lulus. Review store kanonis, drain owner, dan single in-flight sebelum pengerjaan timeout/recovery.
+- [x] UT-01–03 lulus, dengan core tests bebas jaringan. Invalid frame dan duplicate echo tidak mengubah queue.
+- [x] Build consumer lulus. Review store kanonis, drain owner, dan single in-flight sebelum pengerjaan timeout/recovery.
 
 ## Fase 5 · Pemulihan pengiriman
 

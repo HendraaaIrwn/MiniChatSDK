@@ -126,8 +126,15 @@ The connection manager owns one retry counter and one active connection timer. I
 - UT-01 and UT-03 passed under virtual time. The suite also checked stale callbacks and timers, duplicate failure events, handshake without counter reset, and stopping during backoff. The package scheme reported 12 tests with zero failures on iPhone 17e Simulator, iOS 27.2.
 - A temporary integration smoke with the Starscream candidate, GCD scheduler, and a controlled copy of the T04 echo server passed. The server dropped the first connection, then returned the matching frame on the second connection. The manager observed `connected → reconnecting(1) → connecting → connected`.
 - The example build, SwiftLint strict, and SwiftFormat lint passed. Simulator build and test commands used the same destinations and local deployment overrides as T09. The iOS 12 deployment gate remains open.
+
 ## T11 · Message model, validation, and store (2026-12-01 WIB)
 
 M3 was built from the M2 tooling branch. The store keeps one append-only history and references pending messages by their history indices. It validates text and the encoded JSON frame before appending. Blank input, text beyond 2,000 Swift characters or 16 KiB, frames beyond 64 KiB, and enqueue with 100 pending entries are rejected without modifying the store. Failed entries count toward capacity.
 
 The `MiniChatSDK` scheme ran five tests with zero failures on iPhone 17e Simulator iOS 27.2 under Xcode 27.2. Four deterministic M3 tests covered exact Unicode round-trip, distinct UUIDs for repeated text, text/byte/frame boundaries, and queue capacity. The example consumer built successfully, and SwiftLint strict and SwiftFormat lint passed. The package tests used a local simulator deployment override of iOS 17, and the example used iOS 15. The iOS 12 deployment gate remains open.
+
+## T12 · FIFO delivery and matching echo (2026-12-01 WIB)
+
+M6 is based on the M5 connection branch with the M3 store branch merged as a prerequisite. The manager starts draining on handshake and sends only the queued head. A matching UUID and text on the current connection acknowledges the head in one store transaction. That transaction updates the outgoing record, removes it from pending, and appends one correlated incoming record before publishing the snapshot.
+
+The package suite passed 19 XCTest cases on iPhone 17e Simulator iOS 27.2, including UT-02, UT-09, and synchronous echo reentrancy. The example consumer build, strict SwiftLint, and SwiftFormat lint passed. Local simulator builds used the T09 deployment overrides. The echo acknowledgement deadline remains part of T13.

@@ -5,10 +5,12 @@ final class ConnectionManager {
     private static let reconnectDelays: [TimeInterval] = [1, 2, 4, 8, 16]
 
     private(set) var state: ConnectionState = .idle
+    var onInvalidFrame: (() -> Void)?
     var onStateChange: ((ConnectionState) -> Void)?
 
     private let url: URL
     private let makeTransport: WebSocketTransportFactory
+    private let store: MessageStore
     private let scheduler: any Scheduler
     private var transport: (any WebSocketTransport)?
     private var generation = 0
@@ -16,11 +18,13 @@ final class ConnectionManager {
     private var connectionTimerToken: UUID?
     private var cancelConnectionTimer: CancelScheduledWork?
     private var stopped = false
+    private var isDraining = false
 
-    init(url: URL, makeTransport: @escaping WebSocketTransportFactory, scheduler: any Scheduler) {
+    init(url: URL, makeTransport: @escaping WebSocketTransportFactory, scheduler: any Scheduler, store: MessageStore) {
         self.url = url
         self.makeTransport = makeTransport
         self.scheduler = scheduler
+        self.store = store
     }
 
     deinit {
@@ -46,6 +50,29 @@ final class ConnectionManager {
         stopped = true
         guard state != .idle else { return }
         endAttempt(in: .idle)
+    }
+
+    func drainIfPossible() {
+        guard !isDraining else { return }
+
+        isDraining = true
+        defer { isDraining = false }
+        while state == .connected {
+            guard let socket = transport, let head = store.pendingHead, head.kind == .outgoing(.queued) else { return }
+
+            let frame: String
+            do {
+                frame = try EchoEnvelope(id: head.id, text: head.text).encodeTextFrame()
+            } catch {
+                recoverFromFailure()
+                return
+            }
+
+            let attempt = generation
+            store.markHeadSending(id: head.id)
+            guard generation == attempt, store.pendingHead?.id == head.id else { return }
+            socket.send(text: frame)
+        }
     }
 
     private func beginAttempt() {
@@ -77,10 +104,28 @@ final class ConnectionManager {
             state = .connected
             invalidateConnectionTimer()
             onStateChange?(.connected)
+            drainIfPossible()
+        case let .text(frame) where state == .connected:
+            receiveEcho(frame)
+        case .invalidFrame where state == .connected:
+            onInvalidFrame?()
         case .terminated where state == .connecting || state == .connected:
             recoverFromFailure()
         default:
             break
+        }
+    }
+
+    private func receiveEcho(_ frame: String) {
+        do {
+            let echo = try EchoEnvelope.decodeTextFrame(frame)
+            if store.acknowledge(echo) {
+                drainIfPossible()
+            } else if !store.hasAcknowledged(echo) {
+                onInvalidFrame?()
+            }
+        } catch {
+            onInvalidFrame?()
         }
     }
 
@@ -105,6 +150,7 @@ final class ConnectionManager {
         invalidateConnectionTimer()
         socket?.onEvent = nil
         socket?.disconnect()
+        store.requeueInFlight()
 
         guard state == nextState else { return }
         if case let .reconnecting(attempt) = nextState {

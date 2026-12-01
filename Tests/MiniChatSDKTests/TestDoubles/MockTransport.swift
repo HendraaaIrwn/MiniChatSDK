@@ -3,6 +3,7 @@
 @MainActor
 final class MockTransport: WebSocketTransport {
     var onEvent: ((WebSocketTransportEvent) -> Void)?
+    var duringSend: ((String) -> Void)?
     var duringConnect: (() -> Void)?
     var duringDisconnect: (() -> Void)?
 
@@ -17,6 +18,7 @@ final class MockTransport: WebSocketTransport {
 
     func send(text: String) {
         sentTexts.append(text)
+        duringSend?(text)
     }
 
     func disconnect() {

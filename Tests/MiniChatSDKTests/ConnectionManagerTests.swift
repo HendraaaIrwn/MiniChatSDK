@@ -157,7 +157,8 @@ final class ConnectionManagerTests: XCTestCase {
         var manager: ConnectionManager? = ConnectionManager(
             url: url,
             makeTransport: { _ in transport },
-            scheduler: scheduler
+            scheduler: scheduler,
+            store: MessageStore()
         )
         let isReleased = { [weak manager] in manager == nil }
 
@@ -279,7 +280,9 @@ final class ConnectionManagerTests: XCTestCase {
         let url = try XCTUnwrap(URL(string: "ws://127.0.0.1:8080"))
         let factory = TransportFactory()
         let scheduler = FakeScheduler()
-        let manager = ConnectionManager(url: url, makeTransport: factory.make, scheduler: scheduler)
+        let manager = ConnectionManager(
+            url: url, makeTransport: factory.make, scheduler: scheduler, store: MessageStore()
+        )
         return Session(manager: manager, factory: factory, scheduler: scheduler)
     }
 }
