@@ -1,0 +1,10 @@
+included:
+  - Sources
+  - Tests
+  - Example
+  - Package.swift
+excluded:
+  - .build
+  - DerivedData
+  - Example/DerivedData
+  - Server/node_modules

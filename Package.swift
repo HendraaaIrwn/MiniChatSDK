@@ -9,7 +9,8 @@ let package = Package(
         .library(name: "MiniChatSDK", targets: ["MiniChatSDK"])
     ],
     targets: [
-        .target(name: "MiniChatSDK")
+        .target(name: "MiniChatSDK"),
+        .testTarget(name: "MiniChatSDKTests", dependencies: ["MiniChatSDK"])
     ],
     swiftLanguageVersions: [.v5]
 )

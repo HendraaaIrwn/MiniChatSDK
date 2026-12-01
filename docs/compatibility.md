@@ -63,3 +63,21 @@ xcodebuild -project Example/MiniChatExample.xcodeproj -scheme MiniChatExample \
 ```
 
 Run the deployment commands on Xcode 15.4/Sonoma or another supported pairing. For the simulator transport replay, start T04 with `cd Server && npm ci && npm start`, build for an available iOS simulator, and launch the example. Use `log show` inside that simulator with the predicate `subsystem == "org.minichat.sdk.example" AND category == "TransportSpike"`. The successful probe displays “WebSocket spike passed.” Xcode 27.2 requires `IPHONEOS_DEPLOYMENT_TARGET=15.0` for this local simulator-only replay.
+
+## T06 · XCTest and quality tooling (2026-12-01 WIB)
+
+Xcode 27.2 (27B52) ran the package scheme `MiniChatSDK` on iPhone 17e Simulator, iOS 27.2. `MiniChatSmokeTests.testFactoryCreatesIndependentChatControllers` passed (1 test, 0 failures). The example consumer build passed on the same simulator. Both runs used the local iOS 15 simulator build override. The package and example still declare iOS 12.
+
+SwiftLint 0.65.1 strict lint and Nick Lockwood SwiftFormat 0.64.7 lint passed for the four project Swift files. SwiftFormat uses `--trailing-commas never` to match SwiftLint's default `trailing_comma` rule.
+
+```bash
+xcodebuild -scheme MiniChatSDK \
+  -destination 'platform=iOS Simulator,id=0AAC3F31-211F-4B96-8E09-A4F342C2BF5E' \
+  -derivedDataPath DerivedData/T06-tests IPHONEOS_DEPLOYMENT_TARGET=15.0 \
+  -parallel-testing-enabled NO test
+xcodebuild -project Example/MiniChatExample.xcodeproj -scheme MiniChatExample \
+  -destination 'platform=iOS Simulator,id=0AAC3F31-211F-4B96-8E09-A4F342C2BF5E' \
+  -derivedDataPath DerivedData/T06-example IPHONEOS_DEPLOYMENT_TARGET=15.0 build
+swiftformat Sources Tests Example Package.swift --lint
+swiftlint lint --strict --config .swiftlint.yml
+```

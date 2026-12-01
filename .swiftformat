@@ -1,0 +1,5 @@
+--swiftversion 5.9
+--indent 4
+--linebreaks lf
+--exclude .build,DerivedData,Example/DerivedData,Server/node_modules
+--trailing-commas never

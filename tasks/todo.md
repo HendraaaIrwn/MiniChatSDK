@@ -90,16 +90,17 @@ Uji Starscream `4.0.8` sebagai kandidat pertama melalui consumer. Evaluasi satu 
 
 Siapkan jalur pengujian iOS dan konfigurasi minimal SwiftLint serta Nick Lockwood SwiftFormat.
 
-- [ ] XCTest target dijalankan oleh package scheme atau shared example scheme di simulator. Perintah dan tool version aktual tercatat (`TST-03`).
-- [ ] `.swiftlint.yml` dan `.swiftformat` mencakup source milik proyek, mengecualikan hasil build/vendor, dan memakai default dengan penyesuaian sempit bila diperlukan (`QLT-02`).
-- [ ] Verifikasi test command di simulator, format check, strict lint, dan build consumer. Catat versi kedua tool dan perbedaan environment bila tool kualitas berjalan di host terpisah.
+- [x] XCTest target dijalankan oleh package scheme atau shared example scheme di simulator. Perintah dan tool version aktual tercatat (`TST-03`).
+- [x] `.swiftlint.yml` dan `.swiftformat` mencakup source milik proyek, mengecualikan hasil build/vendor, dan memakai default dengan penyesuaian sempit bila diperlukan (`QLT-02`).
+- [x] Verifikasi test command di simulator, format check, strict lint, dan build consumer. Catat versi kedua tool dan perbedaan environment bila tool kualitas berjalan di host terpisah.
 
 **Dependensi** T05. **File** `.swiftlint.yml`, `.swiftformat`, `Package.swift`, shared scheme bila dibutuhkan, satu tes smoke/harness. **Ukuran** M, hingga 5 file.
 
 ### Checkpoint 2 — Gate kompatibilitas
 
 - [ ] T05 lulus dengan bukti build/link target iOS 12 dan echo nyata. Status runtime iOS 12 tercatat tersendiri.
-- [ ] XCTest scheme, build consumer, format check, dan strict lint dapat dijalankan. Gate ditinjau sebelum fase fitur.
+- [x] XCTest scheme, build consumer, format check, dan strict lint dapat dijalankan.
+- [ ] Gate ditinjau sebelum fase fitur.
 
 ## Fase 3 · Koneksi awal
 
