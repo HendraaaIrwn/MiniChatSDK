@@ -100,3 +100,21 @@ The adapter is compiled when Starscream is present. The [T05 spike patch](spikes
 The example built with the candidate linked, and the standard SDK test scheme passed UT-11. These checks used Xcode 27.2 and deployment override iOS 15 for the iOS 27.2 simulator. SwiftFormat lint and SwiftLint strict also passed.
 
 Four transport smoke checks ran on iPhone 18 Pro Simulator iOS 27.2 in the disposable candidate checkout. The adapter completed a real handshake and exact text echo against the T04 server, which observed a client close with code 1000. A controlled peer sent binary data followed by a close, yielding one invalid-frame event and one terminal event. A rejected HTTP upgrade yielded one error terminal event. A self-signed local TLS endpoint rejected the handshake and recorded `ERR_SSL_TLS_ALERT_CERTIFICATE_UNKNOWN`. No WebSocket upgrade occurred. Starscream did not deliver an immediate terminal event for that TLS failure during the observation, so the T09 connect deadline remains necessary.
+
+## T09 · Connection handshake and deadline (2026-12-01 WIB)
+
+The main-actor connection manager creates one transport for the session's initial attempt and registers a 10-second deadline before starting the transport. Handshake success cancels the deadline. Timeout, termination, and explicit stop invalidate the generation and timer token before disconnecting. The connection manager publishes `failed` on an unexpected failure at this stage. Automatic retry is tracked in T10.
+
+- Eight XCTest cases passed on iPhone 17e Simulator iOS 27.2, including UT-11 and seven deterministic connection tests. The connection tests cover synchronous and delayed handshake events, duplicate events, connect timeout, stop during connection, reentrant stop before connect, and deinit cleanup.
+- A separate smoke test in a disposable candidate checkout used the real GCD scheduler, Starscream 4.0.8, and the T04 local server. The manager reached connected after handshake, the transport received the matching echo, and explicit stop returned the state to idle.
+- The example build, SwiftLint strict, and SwiftFormat lint passed. Xcode 27.2 used deployment overrides for local simulator checks only. The iOS 12 gate remains open.
+
+```bash
+xcodebuild -scheme MiniChatSDK \
+  -destination 'platform=iOS Simulator,id=0AAC3F31-211F-4B96-8E09-A4F342C2BF5E' \
+  -derivedDataPath DerivedData/T07-tests IPHONEOS_DEPLOYMENT_TARGET=17.0 \
+  -parallel-testing-enabled NO test
+xcodebuild -project Example/MiniChatExample.xcodeproj -scheme MiniChatExample \
+  -destination 'platform=iOS Simulator,id=0AAC3F31-211F-4B96-8E09-A4F342C2BF5E' \
+  -derivedDataPath DerivedData/T07-example IPHONEOS_DEPLOYMENT_TARGET=15.0 build
+```

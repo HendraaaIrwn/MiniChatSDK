@@ -16,7 +16,7 @@ typealias WebSocketTransportFactory = @MainActor (URL) -> any WebSocketTransport
 
 /// A transport is used for one connection attempt. Explicit disconnect stops event delivery.
 @MainActor
-protocol WebSocketTransport: AnyObject {
+protocol WebSocketTransport: AnyObject, Sendable {
     var onEvent: ((WebSocketTransportEvent) -> Void)? { get set }
 
     func connect()

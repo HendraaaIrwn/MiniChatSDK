@@ -131,16 +131,16 @@ Isolasi hasil spike di balik kontrak transport injectable. Gunakan ulang server 
 
 Tambahkan state awal serta deadline connect dan test seams untuk menguji koneksi tanpa server.
 
-- [ ] `ConnectionManager` mengelola `idle → connecting → connected` pada konteks serial. Hanya satu socket aktif. Deadline 10 detik terdaftar sebelum `connect`; handshake valid membatalkannya (`NET-01`, `NET-04`).
-- [ ] Callback transport memeriksa generation dan expected state. Stop menginvalidasi timer/generation sebelum menutup socket. Fake scheduler dapat memicu callback batal, dan mock transport merekam connect/send/close serta callback reentrant (`NET-05`, `ARC-02–03`).
-- [ ] Verifikasi build dan XCTest untuk handshake terlambat, timeout connect, duplicate handshake dan stop. Tegaskan transisi state serta jumlah side effect transport; UT-03 lengkap pada T10.
+- [x] `ConnectionManager` mengelola `idle → connecting → connected` pada konteks serial. Hanya satu socket aktif. Deadline 10 detik terdaftar sebelum `connect`; handshake valid membatalkannya (`NET-01`, `NET-04`).
+- [x] Callback transport memeriksa generation dan expected state. Stop menginvalidasi timer/generation sebelum menutup socket. Fake scheduler dapat memicu callback batal, dan mock transport merekam connect/send/close serta callback reentrant (`NET-05`, `ARC-02–03`).
+- [x] Verifikasi build dan XCTest untuk handshake terlambat, timeout connect, duplicate handshake dan stop. Tegaskan transisi state serta jumlah side effect transport; UT-03 lengkap pada T10.
 
 **Dependensi** T08. **File** `Networking/ConnectionManager.swift`, `Networking/Scheduler.swift`, `ConnectionManagerTests.swift`, `TestDoubles/FakeScheduler.swift`, `TestDoubles/MockTransport.swift`. **Ukuran** M, 5 file.
 
 ### Checkpoint 3 — Koneksi awal
 
-- [ ] UT-11 dan tes handshake/deadline lulus. Build consumer bersih dan WebSocket nyata masih echo.
-- [ ] Review batas public API, default TLS, dan ownership socket sebelum melanjutkan.
+- [x] UT-11 dan tes handshake/deadline lulus. Build consumer bersih dan WebSocket nyata masih echo.
+- [x] Review batas public API, default TLS, dan ownership socket sebelum melanjutkan.
 
 ## Fase 4 · Pengiriman FIFO
 
