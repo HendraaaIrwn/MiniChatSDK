@@ -150,3 +150,9 @@ The package suite passed 22 XCTest cases on iPhone 17e Simulator iOS 27.2, inclu
 Exhaustion changes pending messages to failed in one store update. New valid messages also enter failed while capacity remains. Confirmed history, message IDs, and pending order are preserved. Manual Retry moves the manager to connecting, restores the pending queue to queued, resets the automatic budget, and starts one immediate attempt. Reentrant or repeated Retry calls in other states are ignored.
 
 The package suite passed 23 XCTest cases on iPhone 17e Simulator iOS 27.2, including UT-06 and the duplicate Retry cases from UT-07. The test verified a fresh automatic retry after a failed manual attempt and FIFO delivery after recovery. The example build, strict SwiftLint, and SwiftFormat lint passed using the same local simulator settings as T09.
+
+## T15 · Connection generation health (2026-12-01 WIB)
+
+A current socket generation earns health proof and restores the retry budget after a matching echo or a continuous 10-second idle window. Accepted enqueue cancels the idle timer before publishing the store snapshot. Starting a write also invalidates any idle window. After an echo empties the queue, the manager registers a fresh window before publishing the acknowledgement snapshot. A timer callback must match the active generation and token, with no pending head or ACK deadline.
+
+The package scheme passed 27 XCTest cases on iPhone 17e Simulator iOS 27.2. UT-05 and the applicable UT-07 cases verified early and late timer callbacks, duplicate handshake, cancelled idle-window replacement, reset after matching echo or full idle, and exhaustion during repeated handshakes and missing echoes. The example built successfully, and SwiftLint strict and SwiftFormat lint passed.

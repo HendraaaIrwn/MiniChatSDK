@@ -97,7 +97,7 @@ final class ConnectionManagerTests: XCTestCase {
         staleCallback(.terminated(.closed(code: 1000)))
 
         XCTAssertEqual(states, [.connecting, .connected, .reconnecting(attempt: 1)])
-        XCTAssertEqual(scheduler.jobs.map(\.deadline), [10, 1])
+        XCTAssertEqual(scheduler.jobs.filter { !$0.cancelled && !$0.fired }.map(\.deadline), [1])
         XCTAssertEqual(session.transports.count, 1)
         XCTAssertEqual(transport.disconnectCount, 1)
         XCTAssertTrue(scheduler.jobs[0].cancelled)

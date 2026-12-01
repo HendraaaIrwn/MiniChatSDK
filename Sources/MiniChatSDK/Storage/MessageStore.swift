@@ -14,6 +14,7 @@ final class MessageStore {
     private static let maximumPending = 100
 
     private(set) var history: [ChatMessage] = []
+    var onEnqueue: (() -> Void)?
     var onChange: (([ChatMessage]) -> Void)?
     private var pendingIndices: [Int] = []
     private var enqueueStatus: ChatMessage.DeliveryStatus = .queued
@@ -47,6 +48,7 @@ final class MessageStore {
         let message = ChatMessage(id: envelope.id, text: text, kind: .outgoing(enqueueStatus))
         pendingIndices.append(history.count)
         history.append(message)
+        onEnqueue?()
         onChange?(history)
         return message
     }
@@ -85,7 +87,7 @@ final class MessageStore {
         onChange?(history)
     }
 
-    func acknowledge(_ echo: EchoEnvelope) -> Bool {
+    func acknowledge(_ echo: EchoEnvelope, beforePublishing: () -> Void) -> Bool {
         guard let index = pendingIndices.first, history[index].kind == .outgoing(.sending),
               history[index].id == echo.id, history[index].text == echo.text
         else { return false }
@@ -93,6 +95,7 @@ final class MessageStore {
         history[index].kind = .outgoing(.sent)
         pendingIndices.removeFirst()
         history.append(ChatMessage(id: UUID(), text: echo.text, kind: .incoming(relatedOutgoingID: echo.id)))
+        beforePublishing()
         onChange?(history)
         return true
     }

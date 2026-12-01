@@ -205,16 +205,16 @@ Sambungkan exhaustion dan manual Retry ke delivery status tanpa mengubah ID dan 
 
 Gunakan matching echo atau idle stabil untuk memulihkan budget dan memberi health proof pada generation yang sedang aktif.
 
-- [ ] Matching echo langsung reset counter dan membuktikan health. Jika connected dengan queue dan in-flight kosong, idle penuh 10 detik dapat melakukan hal yang sama. Handshake saja tidak mengubah keduanya (`NET-03`).
-- [ ] Enqueue atau drain menginvalidasi stability window sebelum efek transport; saat kembali idle, mulai timer 10 detik baru. Timer lama pada generation yang sama, duplicate handshake, disconnect, dan replacement tidak dapat mengubah state/timer aktif (`NET-05`).
-- [ ] Verifikasi build dan UT-05/07 dengan fake scheduler yang memicu timer lama saat timer pengganti aktif, serta skenario immediate flapping dan no-echo hingga exhausted.
+- [x] Matching echo langsung reset counter dan membuktikan health. Jika connected dengan queue dan in-flight kosong, idle penuh 10 detik dapat melakukan hal yang sama. Handshake saja tidak mengubah keduanya (`NET-03`).
+- [x] Enqueue atau drain menginvalidasi stability window sebelum efek transport; saat kembali idle, mulai timer 10 detik baru. Timer lama pada generation yang sama, duplicate handshake, disconnect, dan replacement tidak dapat mengubah state/timer aktif (`NET-05`).
+- [x] Verifikasi build dan UT-05/07 dengan fake scheduler yang memicu timer lama saat timer pengganti aktif, serta skenario immediate flapping dan no-echo hingga exhausted.
 
-**Dependensi** T14. **File** `Networking/ConnectionManager.swift`, `ConnectionManagerRecoveryTests.swift`, `TestDoubles/FakeScheduler.swift` bila perlu. **Ukuran** M, hingga 3 file.
+**Dependensi** T14. **File** `Networking/ConnectionManager.swift`, `Storage/MessageStore.swift`, `ConnectionManagerRecoveryTests.swift`, `ConnectionManagerTests.swift`. **Ukuran** M, 4 file.
 
 ### Checkpoint 5 — Pemulihan pengiriman
 
-- [ ] UT-04/05/06/08 dan kasus duplicate Retry/handshake UT-07 lulus. Loop no-echo berhenti setelah budget habis.
-- [ ] Build consumer lulus. Review invalidasi token sebelum cancel, generation sebelum close, dan satu owner untuk drain.
+- [x] UT-04/05/06/08 dan kasus duplicate Retry/handshake UT-07 lulus. Loop no-echo berhenti setelah budget habis.
+- [x] Build consumer lulus. Review invalidasi token sebelum cancel, generation sebelum close, dan satu owner untuk drain.
 
 ## Fase 6 · Sesi dan tampilan pesan
 

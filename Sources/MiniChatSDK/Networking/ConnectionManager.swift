@@ -8,9 +8,11 @@ final class ConnectionManager {
         let cancel: CancelScheduledWork
     }
 
+    private static let idleStabilityInterval: TimeInterval = 10
     private static let reconnectDelays: [TimeInterval] = [1, 2, 4, 8, 16]
 
     private(set) var state: ConnectionState = .idle
+    private(set) var isGenerationProvenHealthy = false
     var onInvalidFrame: (() -> Void)?
     var onStateChange: ((ConnectionState) -> Void)?
 
@@ -32,6 +34,10 @@ final class ConnectionManager {
         self.makeTransport = makeTransport
         self.scheduler = scheduler
         self.store = store
+        store.onEnqueue = { [weak self] in
+            guard let self, state == .connected else { return }
+            invalidateConnectionTimer()
+        }
     }
 
     deinit {
@@ -84,6 +90,7 @@ final class ConnectionManager {
                 return
             }
 
+            invalidateConnectionTimer()
             let attempt = generation
             let messageID = head.id
             let token = scheduleAcknowledgementDeadline(messageID: messageID, attempt: attempt)
@@ -99,6 +106,7 @@ final class ConnectionManager {
     private func beginAttempt(restoringFailedQueue: Bool = false) {
         state = .connecting
         generation += 1
+        isGenerationProvenHealthy = false
         let attempt = generation
         if restoringFailedQueue {
             store.restorePendingForRetry()
@@ -128,6 +136,7 @@ final class ConnectionManager {
         case .connected where state == .connecting:
             state = .connected
             invalidateConnectionTimer()
+            scheduleIdleStabilityIfPossible()
             onStateChange?(.connected)
             drainIfPossible()
         case let .text(frame) where state == .connected:
@@ -144,10 +153,12 @@ final class ConnectionManager {
     private func receiveEcho(_ frame: String) {
         do {
             let echo = try EchoEnvelope.decodeTextFrame(frame)
-            if store.acknowledge(echo) {
-                if acknowledgementDeadline?.messageID == echo.id {
-                    invalidateAcknowledgementDeadline()
-                }
+            let acknowledged = store.acknowledge(echo) {
+                invalidateAcknowledgementDeadline()
+                recordHealthProof()
+                scheduleIdleStabilityIfPossible()
+            }
+            if acknowledged {
                 drainIfPossible()
             } else if !store.hasAcknowledged(echo) {
                 onInvalidFrame?()
@@ -180,6 +191,33 @@ final class ConnectionManager {
         recoverFromFailure()
     }
 
+    private func scheduleIdleStabilityIfPossible() {
+        guard state == .connected, connectionTimerToken == nil,
+              store.pendingHead == nil, acknowledgementDeadline == nil
+        else { return }
+
+        let attempt = generation
+        let token = UUID()
+        connectionTimerToken = token
+        cancelConnectionTimer = scheduler.schedule(after: Self.idleStabilityInterval) { [weak self] in
+            self?.idleStabilityElapsed(attempt: attempt, token: token)
+        }
+    }
+
+    private func idleStabilityElapsed(attempt: Int, token: UUID) {
+        guard state == .connected, generation == attempt, connectionTimerToken == token,
+              store.pendingHead == nil, acknowledgementDeadline == nil
+        else { return }
+
+        invalidateConnectionTimer()
+        recordHealthProof()
+    }
+
+    private func recordHealthProof() {
+        retriesUsed = 0
+        isGenerationProvenHealthy = true
+    }
+
     private func connectTimedOut(attempt: Int, token: UUID) {
         guard generation == attempt, state == .connecting, connectionTimerToken == token else { return }
         recoverFromFailure()
@@ -195,6 +233,7 @@ final class ConnectionManager {
 
     private func endAttempt(in nextState: ConnectionState) {
         generation += 1
+        isGenerationProvenHealthy = false
         state = nextState
         let socket = transport
         transport = nil
