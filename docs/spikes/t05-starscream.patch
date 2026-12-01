@@ -8,25 +8,30 @@
 +        .package(url: "https://github.com/daltoniam/Starscream.git", exact: "4.0.8")
 +    ],
      targets: [
--        .target(name: "MiniChatSDK"),
-+        .target(name: "MiniChatSDK", dependencies: ["Starscream"]),
-         .testTarget(name: "MiniChatSDKTests", dependencies: ["MiniChatSDK"])
+-        .target(name: "MiniChatSDK")
++        .target(name: "MiniChatSDK", dependencies: ["Starscream"])
      ],
      swiftLanguageVersions: [.v5]
---- a/Sources/MiniChatSDK/Chat/ChatViewController.swift
-+++ b/Sources/MiniChatSDK/Chat/ChatViewController.swift
-@@ -1,7 +1,10 @@
+ )
+--- a/Sources/MiniChatSDK/MiniChat.swift
++++ b/Sources/MiniChatSDK/MiniChat.swift
+@@ -1,4 +1,6 @@
  import UIKit
 +import Starscream
 +import os.log
 
- final class ChatViewController: UIViewController {
-     let url: URL
-+    private var socket: WebSocket?
+ public enum MiniChat {
+     @MainActor
+@@ -8,6 +10,8 @@
+ }
 
-     init(url: URL) {
-         self.url = url
-@@ -26,10 +29,46 @@
+ private final class MiniChatViewController: UIViewController {
++    private var socket: WebSocket?
++
+     override func viewDidLoad() {
+         super.viewDidLoad()
+
+@@ -21,10 +25,48 @@
          label.adjustsFontForContentSizeCategory = true
          label.translatesAutoresizingMaskIntoConstraints = false
          view.addSubview(label)
@@ -39,9 +44,11 @@
      }
 +
 +    private func runTransportProbe(label: UILabel) {
++        guard let endpoint = URL(string: "ws://127.0.0.1:8080") else { return }
++
 +        let log = OSLog(subsystem: "org.minichat.sdk.example", category: "TransportSpike")
 +        let payload = #"{"id":"t05","text":"MiniChat echo"}"#
-+        let socket = WebSocket(request: URLRequest(url: url, timeoutInterval: 10), useCustomEngine: true)
++        let socket = WebSocket(request: URLRequest(url: endpoint, timeoutInterval: 10), useCustomEngine: true)
 +        self.socket = socket
 +        var didMatchEcho = false
 +        label.text = "WebSocket spike running"

@@ -1,4 +1,3 @@
-// Enabled by the compatibility spike until the iOS 12 dependency gate passes.
 #if canImport(Starscream)
     import Foundation
     import Starscream
