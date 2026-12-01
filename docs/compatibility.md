@@ -207,6 +207,10 @@ The contrast regression test covers normal text, message surfaces, composer text
 
 The package suite passed 43 XCTest cases. The example built successfully, and strict SwiftLint and SwiftFormat lint passed. Five UI scenarios ran with the Starscream candidate on iOS 27.2 using the largest Dynamic Type setting. iPhone 17e ran in dark mode and iPad Pro 11-inch ran in light mode. The runs covered portrait and landscape, multiline sending, message accessibility labels and values, and the failed-state Retry target. The populated screen passed the description, hit-region, and text-clipping accessibility audits on both simulators.
 
+### T22 device follow-up (2026-12-01 WIB)
+
+A user walkthrough on iPhone 17 with iOS 27.2.1 and VoiceOver enabled confirmed the spoken Connected status, Message field, and Send control. The outgoing bubble read “Outgoing, Tes, Sent” and the incoming bubble read “Incoming, Tes”. Retry accessibility metadata and touch target were verified in the simulator. The iOS 12 deployment build passed separately. Runtime on iOS 12 remains untested. [Deployment evidence](ios12-build-evidence.md)
+
 ## T23 · UIKit session lifecycle (2026-12-01 WIB)
 
 The existing M11 branch fast-forwarded to the completed M10 chat UI. A session starts on first appearance and observes background and foreground for its owning scene, with application notifications for hosts without a window scene. The lifecycle bridge forwards one suspend or resume per transition. The connection manager keeps its existing retry budget and pending message IDs across suspension.

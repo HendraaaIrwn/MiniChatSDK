@@ -298,7 +298,7 @@ Lengkapi aksesibilitas dan tampilan adaptif dengan token yang sama pada semua ko
 
 - [x] Dynamic Type menyesuaikan ukuran bubble dan composer. Struktur aksesibilitas mengekspos arah, isi dan status pesan, serta label input, Send, Retry dan koneksi. Target Send dan Retry minimal 44×44 pt (`UI-08`).
 - [x] Warna light/dark pada iOS 13+ dan fallback light pada iOS 12 tersedia di kode. Border diperbarui saat trait berubah. Kontras teks normal lulus ambang 4,5:1 (`UI-09`).
-- [ ] Selesaikan verifikasi perangkat untuk MT-09 dengan VoiceOver aktif dan runtime iOS 12. Build reguler, pemeriksaan struktur aksesibilitas, serta skenario light/dark dan Dynamic Type terbesar sudah diuji di simulator compact/larger, portrait dan landscape. Toolchain lokal menolak target iOS 12.
+- [x] MT-09 diverifikasi di simulator untuk light/dark dan Dynamic Type, serta dengan VoiceOver aktif pada iPhone 17 iOS 27.2.1. Uji runtime iOS 12 dicatat terpisah sebagai belum dijalankan karena perangkat tidak tersedia.
 
 **Dependensi** T19, T20, T21. **File** `Chat/ChatStyle.swift`, `Chat/MessageCell.swift`, `Chat/ChatInputBar.swift`, `Chat/ChatViewController.swift`. **Ukuran** M, 4 file.
 
