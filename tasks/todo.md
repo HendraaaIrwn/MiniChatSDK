@@ -34,7 +34,7 @@ Untuk bukti target iOS 12, ambil juga build settings efektif dengan `-showBuildS
 Tentukan environment yang dapat menjalankan compatibility spike dan mencatat bukti yang dapat diulang.
 
 - [x] Catat macOS, arsitektur, Xcode/Swift, runtime simulator, serta ketersediaan perangkat iOS 12.
-- [ ] Konfirmasi akses ke Xcode 15.4/Sonoma atau pasangan lain yang mendukung target iOS 12 (`PKG-03`).
+- [x] Akses Xcode 15.4 pada VM Sonoma 14.8.3 terverifikasi (`PKG-03`).
 - [x] Verifikasi dengan `sw_vers`, `uname -m`, `xcodebuild -version`, `swift --version`, `xcrun simctl list runtimes`, dan matriks Apple. Catat blocker spesifik jika environment belum dapat diakses.
 
 **Dependensi** Tidak ada. **File** Catatan environment PRD/README yang akan dirujuk saat serah terima. **Ukuran** XS, 1 file catatan.
@@ -79,10 +79,10 @@ Buat endpoint repeatable untuk spike dan reviewer demo.
 Uji Starscream `4.0.8` sebagai kandidat pertama melalui consumer. Evaluasi satu alternatif bila kandidat tidak lolos, tetap pada target `.iOS(.v12)`.
 
 - [x] Periksa manifest tag, dependency transitif Apple, lisensi, Swift tools, dan jalur engine iOS 12. Resolve Starscream 4.0.8 dalam checkout spike.
-- [ ] Pin dependency di package setelah build/link target iOS 12 lulus (`PKG-03`).
+- [x] Starscream 4.0.8 dipin setelah build/link target iOS 12 lulus (`PKG-03`).
 - [x] Buktikan handshake, write, matching echo, dan disconnect via server T04 pada runtime tersedia (`NET-01`, `EX-02`). Smoke test lulus di iOS 27.2 dengan build override iOS 15.
-- [ ] Build dan link consumer pada deployment iOS 12 dengan toolchain yang mendukung. Xcode 27.2 menolak target iOS 12 sebelum kompilasi.
-- [ ] Rekam ulang build `generic/platform=iOS` yang lulus dan settings efektif dari toolchain yang kompatibel. Bukti simulator dan percobaan build lokal tersimpan di [catatan kompatibilitas](../docs/compatibility.md). Probe tersedia sebagai patch untuk checkout sementara.
+- [x] Build dan link consumer dengan target iOS 12.0 lulus pada Xcode 15.4 di VM Sonoma.
+- [x] Build `generic/platform=iOS` lulus. Build settings, Mach-O dan Info.plist menunjukkan iOS 12.0. Runtime iOS 12 belum diuji. [Bukti gate](../docs/ios12-build-evidence.md)
 
 **Dependensi** T01, T03, T04. **File** `Package.swift`, `Package.resolved` consumer, probe atau adapter internal sementara, titik integrasi consumer/facade, catatan bukti gate. **Ukuran** M, hingga 5 file.
 
@@ -98,9 +98,9 @@ Siapkan jalur pengujian iOS dan konfigurasi minimal SwiftLint serta Nick Lockwoo
 
 ### Checkpoint 2 — Gate kompatibilitas
 
-- [ ] T05 lulus dengan bukti build/link target iOS 12 dan echo nyata. Status runtime iOS 12 tercatat tersendiri.
+- [x] T05 lulus dengan bukti build/link target iOS 12 dan echo nyata. Runtime iOS 12 tercatat sebagai belum diuji.
 - [x] XCTest scheme, build consumer, format check, dan strict lint dapat dijalankan.
-- [ ] Gate ditinjau sebelum fase fitur.
+- [ ] Gate ditinjau sebelum fase fitur. Bukti build iOS 12 diperoleh setelah pengerjaan fitur dimulai.
 
 ## Fase 3 · Koneksi awal
 
