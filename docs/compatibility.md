@@ -138,3 +138,9 @@ The `MiniChatSDK` scheme ran five tests with zero failures on iPhone 17e Simulat
 M6 is based on the M5 connection branch with the M3 store branch merged as a prerequisite. The manager starts draining on handshake and sends only the queued head. A matching UUID and text on the current connection acknowledges the head in one store transaction. That transaction updates the outgoing record, removes it from pending, and appends one correlated incoming record before publishing the snapshot.
 
 The package suite passed 19 XCTest cases on iPhone 17e Simulator iOS 27.2, including UT-02, UT-09, and synchronous echo reentrancy. The example consumer build, strict SwiftLint, and SwiftFormat lint passed. Local simulator builds used the T09 deployment overrides. The echo acknowledgement deadline remains part of T13.
+
+## T13 · Echo acknowledgement deadline (2026-12-01 WIB)
+
+Each outgoing head receives a 10-second ACK deadline before the write. Timeout or a write failure starts one recovery and requeues the same head at the front. A matching echo cancels its own deadline. Late write callbacks and timer callbacks are checked against the active connection generation, token, and message UUID. Starscream reports write completion without a per-write error, so socket errors and the ACK deadline cover failures on that adapter.
+
+The package suite passed 22 XCTest cases on iPhone 17e Simulator iOS 27.2, including UT-04 and UT-08 coverage for stalled writes, missing and early echoes, stale callbacks, and retransmission in FIFO order. The example built both with the regular manifest and with the Starscream candidate enabled in a disposable checkout. Strict SwiftLint and SwiftFormat lint passed.

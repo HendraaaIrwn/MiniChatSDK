@@ -33,10 +33,18 @@
             socket.connect()
         }
 
-        func send(text: String) {
-            guard state == .connected else { return }
+        func send(text: String, completion: @escaping WebSocketWriteCompletion) {
+            guard state == .connected else {
+                completion(.failed)
+                return
+            }
 
-            socket.write(string: text, completion: nil)
+            // Starscream's write callback provides no per-write error.
+            socket.write(string: text) {
+                DispatchQueue.main.async {
+                    completion(.completed)
+                }
+            }
         }
 
         func disconnect() {

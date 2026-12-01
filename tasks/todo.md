@@ -185,11 +185,11 @@ Hubungkan store dan manager supaya pengiriman online maupun offline masuk antrea
 
 Tambahkan deadline echo 10 detik yang mencakup write macet dan pertahankan identitas head saat koneksi gagal.
 
-- [ ] Set in-flight dan token deadline sebelum handoff write. Callback ACK timer memeriksa token, generation, expected state dan ID; echo boleh tiba sebelum completion dan mengonfirmasi sekali (`NET-04–05`).
-- [ ] Disconnect, write failure atau deadline mengembalikan head ke queued dengan UUID lama dan memicu satu recovery. Write completion, echo terlambat dan timer yang dibatalkan tidak mengonfirmasi atau memindahkan head (`QUE-03`).
-- [ ] Verifikasi build dan UT-04/08 dengan synchronous/reentrant echo, hung write, missing echo, timeout, early echo dan late completion/ACK. Cek head lama dikirim kembali lebih dahulu.
+- [x] Set in-flight dan token deadline sebelum handoff write. Callback ACK timer memeriksa token, generation, expected state dan ID; echo boleh tiba sebelum completion dan mengonfirmasi sekali (`NET-04–05`).
+- [x] Disconnect, write failure atau deadline mengembalikan head ke queued dengan UUID lama dan memicu satu recovery. Write completion, echo terlambat dan timer yang dibatalkan tidak mengonfirmasi atau memindahkan head (`QUE-03`).
+- [x] Verifikasi build dan UT-04/08 dengan synchronous/reentrant echo, hung write, missing echo, timeout, early echo dan late completion/ACK. Cek head lama dikirim kembali lebih dahulu.
 
-**Dependensi** T12. **File** `Networking/ConnectionManager.swift`, `Storage/MessageStore.swift`, `ConnectionManagerDeliveryTests.swift`, `TestDoubles/MockTransport.swift`. **Ukuran** M, 4 file.
+**Dependensi** T12. **File** `Networking/ConnectionManager.swift`, `Networking/WebSocketTransport.swift`, `Networking/StarscreamTransport.swift`, `ConnectionManagerDeliveryTests.swift`, `TestDoubles/MockTransport.swift`. **Ukuran** M, 5 file.
 
 ### T14 — Pulihkan queue setelah retry habis
 

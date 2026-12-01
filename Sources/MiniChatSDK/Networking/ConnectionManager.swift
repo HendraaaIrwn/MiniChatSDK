@@ -2,6 +2,12 @@ import Foundation
 
 @MainActor
 final class ConnectionManager {
+    private struct AcknowledgementDeadline {
+        let messageID: UUID
+        let token: UUID
+        let cancel: CancelScheduledWork
+    }
+
     private static let reconnectDelays: [TimeInterval] = [1, 2, 4, 8, 16]
 
     private(set) var state: ConnectionState = .idle
@@ -17,6 +23,7 @@ final class ConnectionManager {
     private var retriesUsed = 0
     private var connectionTimerToken: UUID?
     private var cancelConnectionTimer: CancelScheduledWork?
+    private var acknowledgementDeadline: AcknowledgementDeadline?
     private var stopped = false
     private var isDraining = false
 
@@ -29,11 +36,13 @@ final class ConnectionManager {
 
     deinit {
         let cancel = cancelConnectionTimer
+        let cancelAcknowledgement = acknowledgementDeadline?.cancel
         let socket = transport
-        guard cancel != nil || socket != nil else { return }
+        guard cancel != nil || cancelAcknowledgement != nil || socket != nil else { return }
 
         DispatchQueue.main.async {
             cancel?()
+            cancelAcknowledgement?()
             socket?.onEvent = nil
             socket?.disconnect()
         }
@@ -69,9 +78,14 @@ final class ConnectionManager {
             }
 
             let attempt = generation
-            store.markHeadSending(id: head.id)
-            guard generation == attempt, store.pendingHead?.id == head.id else { return }
-            socket.send(text: frame)
+            let messageID = head.id
+            let token = scheduleAcknowledgementDeadline(messageID: messageID, attempt: attempt)
+            store.markHeadSending(id: messageID)
+            guard isAwaitingAcknowledgement(messageID: messageID, attempt: attempt, token: token) else { return }
+            socket.send(text: frame) { [weak self] result in
+                guard result == .failed else { return }
+                self?.failUnacknowledgedSend(messageID: messageID, attempt: attempt, token: token)
+            }
         }
     }
 
@@ -120,6 +134,9 @@ final class ConnectionManager {
         do {
             let echo = try EchoEnvelope.decodeTextFrame(frame)
             if store.acknowledge(echo) {
+                if acknowledgementDeadline?.messageID == echo.id {
+                    invalidateAcknowledgementDeadline()
+                }
                 drainIfPossible()
             } else if !store.hasAcknowledged(echo) {
                 onInvalidFrame?()
@@ -127,6 +144,29 @@ final class ConnectionManager {
         } catch {
             onInvalidFrame?()
         }
+    }
+
+    private func scheduleAcknowledgementDeadline(messageID: UUID, attempt: Int) -> UUID {
+        invalidateAcknowledgementDeadline()
+        let token = UUID()
+        let cancel = scheduler.schedule(after: 10) { [weak self] in
+            self?.failUnacknowledgedSend(messageID: messageID, attempt: attempt, token: token)
+        }
+        acknowledgementDeadline = AcknowledgementDeadline(messageID: messageID, token: token, cancel: cancel)
+        return token
+    }
+
+    private func isAwaitingAcknowledgement(messageID: UUID, attempt: Int, token: UUID) -> Bool {
+        guard state == .connected, generation == attempt, acknowledgementDeadline?.token == token,
+              acknowledgementDeadline?.messageID == messageID, let head = store.pendingHead
+        else { return false }
+
+        return head.id == messageID && head.kind == .outgoing(.sending)
+    }
+
+    private func failUnacknowledgedSend(messageID: UUID, attempt: Int, token: UUID) {
+        guard isAwaitingAcknowledgement(messageID: messageID, attempt: attempt, token: token) else { return }
+        recoverFromFailure()
     }
 
     private func connectTimedOut(attempt: Int, token: UUID) {
@@ -148,6 +188,7 @@ final class ConnectionManager {
         let socket = transport
         transport = nil
         invalidateConnectionTimer()
+        invalidateAcknowledgementDeadline()
         socket?.onEvent = nil
         socket?.disconnect()
         store.requeueInFlight()
@@ -176,6 +217,12 @@ final class ConnectionManager {
         invalidateConnectionTimer()
         retriesUsed += 1
         beginAttempt()
+    }
+
+    private func invalidateAcknowledgementDeadline() {
+        let cancel = acknowledgementDeadline?.cancel
+        acknowledgementDeadline = nil
+        cancel?()
     }
 
     private func invalidateConnectionTimer() {

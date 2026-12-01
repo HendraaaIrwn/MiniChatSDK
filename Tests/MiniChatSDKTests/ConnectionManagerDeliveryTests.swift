@@ -101,6 +101,103 @@ final class ConnectionManagerDeliveryTests: XCTestCase {
         session.manager.stop()
     }
 
+    @MainActor
+    func testStalledWriteTimesOutAndRetriesSameHeadBeforeFollowingMessage() throws {
+        let session = try makeSession()
+        let first = try session.store.enqueue("A")
+        let second = try session.store.enqueue("B")
+        let firstFrame = try frame(for: first)
+        let secondFrame = try frame(for: second)
+        session.first.duringSend = { [scheduler = session.scheduler, store = session.store] _ in
+            let active = scheduler.jobs.filter { !$0.cancelled && !$0.fired }
+            XCTAssertEqual(active.map(\.deadline), [10])
+            XCTAssertEqual(store.pendingHead?.kind, .outgoing(.sending))
+        }
+
+        session.manager.start()
+        session.first.emit(.connected)
+        let staleTransportEvent = try XCTUnwrap(session.first.onEvent)
+        session.scheduler.advance(by: 9)
+        XCTAssertEqual(session.first.sentTexts, [firstFrame])
+        XCTAssertEqual(session.manager.state, .connected)
+        session.scheduler.advance(by: 1)
+
+        XCTAssertEqual(session.manager.state, .reconnecting(attempt: 1))
+        XCTAssertEqual(session.first.disconnectCount, 1)
+        XCTAssertEqual(session.store.pendingMessages, [first, second])
+        XCTAssertTrue(session.scheduler.jobs[1].cancelled)
+        staleTransportEvent(.text(firstFrame))
+        session.first.completeWrite(at: 0, with: .completed)
+        session.scheduler.advance(by: 1)
+        session.retry.emit(.connected)
+
+        XCTAssertEqual(session.retry.sentTexts, [firstFrame])
+        staleTransportEvent(.text(firstFrame))
+        session.first.completeWrite(at: 0, with: .failed)
+        session.scheduler.fireCapturedJob(at: 1)
+        XCTAssertEqual(session.retry.sentTexts, [firstFrame])
+        XCTAssertEqual(session.store.pendingHead?.id, first.id)
+
+        session.retry.emit(.text(firstFrame))
+        XCTAssertEqual(session.retry.sentTexts, [firstFrame, secondFrame])
+        XCTAssertEqual(session.store.pendingHead?.id, second.id)
+        session.manager.stop()
+        XCTAssertTrue(session.scheduler.jobs.allSatisfy { $0.cancelled || $0.fired })
+    }
+
+    @MainActor
+    func testEarlyEchoProtectsNextHeadFromLateCompletionAndCancelledDeadline() throws {
+        let session = try makeSession()
+        let first = try session.store.enqueue("A")
+        let second = try session.store.enqueue("B")
+        let firstFrame = try frame(for: first)
+        let secondFrame = try frame(for: second)
+        session.manager.start()
+        session.first.emit(.connected)
+        session.scheduler.advance(by: 2)
+        session.first.emit(.text(firstFrame))
+
+        XCTAssertEqual(session.first.sentTexts, [firstFrame, secondFrame])
+        XCTAssertEqual(session.store.pendingHead?.id, second.id)
+        let afterFirstEcho = session.store.history
+        session.first.completeWrite(at: 0, with: .completed)
+        session.first.completeWrite(at: 0, with: .failed)
+        session.scheduler.fireCapturedJob(at: 1)
+        session.first.emit(.text(firstFrame))
+        session.first.completeWrite(at: 1, with: .completed)
+
+        XCTAssertEqual(session.store.history, afterFirstEcho)
+        XCTAssertEqual(session.store.pendingHead?.kind, .outgoing(.sending))
+        session.scheduler.advance(by: 8)
+        XCTAssertEqual(session.manager.state, .connected)
+        session.scheduler.advance(by: 2)
+
+        XCTAssertEqual(session.manager.state, .reconnecting(attempt: 1))
+        XCTAssertEqual(session.store.pendingMessages, [second])
+        XCTAssertEqual(session.first.disconnectCount, 1)
+        session.manager.stop()
+    }
+
+    @MainActor
+    func testWriteFailureStartsOneRecoveryAndRequeuesTheHead() throws {
+        let session = try makeSession()
+        let message = try session.store.enqueue("A")
+        session.manager.start()
+        session.first.emit(.connected)
+        let staleTransportEvent = try XCTUnwrap(session.first.onEvent)
+
+        session.first.completeWrite(at: 0, with: .failed)
+        staleTransportEvent(.terminated(.error))
+        session.scheduler.fireCapturedJob(at: 1)
+
+        XCTAssertEqual(session.manager.state, .reconnecting(attempt: 1))
+        XCTAssertEqual(session.first.disconnectCount, 1)
+        XCTAssertEqual(session.store.pendingMessages, [message])
+        let active = session.scheduler.jobs.filter { !$0.cancelled && !$0.fired }
+        XCTAssertEqual(active.map(\.deadline), [1])
+        session.manager.stop()
+    }
+
     private func frame(for message: ChatMessage) throws -> String {
         try EchoEnvelope(id: message.id, text: message.text).encodeTextFrame()
     }
