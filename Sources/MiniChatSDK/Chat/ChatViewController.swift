@@ -264,6 +264,7 @@ private extension ChatViewController {
         inputBar.onDraftChange = nil
         inputBar.onSend = nil
         connectionView.onRetry = nil
+        render(viewModel.snapshot)
     }
 
     func setupContentLayout() {

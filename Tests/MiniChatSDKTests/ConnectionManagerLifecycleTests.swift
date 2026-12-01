@@ -265,6 +265,9 @@ final class ChatControllerLifecycleTests: XCTestCase {
         XCTAssertEqual(session.sockets().count, 1)
         XCTAssertTrue(session.scheduler.jobs[retryJob].cancelled)
         XCTAssertNil(screen.viewModel.onSnapshot)
+        XCTAssertTrue(session.store.pendingMessages.isEmpty)
+        XCTAssertTrue(screen.viewModel.snapshot.messages.isEmpty)
+        XCTAssertEqual(screen.tableView.numberOfRows(inSection: 0), 0)
         XCTAssertNil(session.manager.onStateChange)
         XCTAssertNil(session.manager.onInvalidFrame)
     }

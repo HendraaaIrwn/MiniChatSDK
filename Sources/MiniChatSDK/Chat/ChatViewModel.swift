@@ -62,6 +62,9 @@ final class ChatViewModel {
         manager.onStateChange = nil
         manager.onInvalidFrame = nil
         onSnapshot = nil
+        store.clearSession()
+        draft = ""
+        enqueueError = nil
     }
 
     func suspend() {
