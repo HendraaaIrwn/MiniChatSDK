@@ -7,7 +7,7 @@ final class ChatViewController: UIViewController {
     }
 
     let url: URL
-    let viewModel: ChatViewModel?
+    let viewModel: ChatViewModel
     let tableView = UITableView(frame: .zero, style: .plain)
 
     private let inputBar = ChatInputBar()
@@ -23,7 +23,7 @@ final class ChatViewController: UIViewController {
     private var validationMessage: String?
     private var didStart = false
 
-    init(url: URL, viewModel: ChatViewModel?) {
+    init(url: URL, viewModel: ChatViewModel) {
         self.url = url
         self.viewModel = viewModel
         super.init(nibName: nil, bundle: nil)
@@ -57,7 +57,7 @@ final class ChatViewController: UIViewController {
         view.addSubview(tableView)
 
         let safeArea = view.safeAreaLayoutGuide
-        let tableBottom = viewModel.map { setupComposer(for: $0) } ?? safeArea.bottomAnchor
+        let tableBottom = setupComposer(for: viewModel)
         NSLayoutConstraint.activate([
             tableView.topAnchor.constraint(equalTo: safeArea.topAnchor),
             tableView.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor),
@@ -65,10 +65,8 @@ final class ChatViewController: UIViewController {
             tableView.bottomAnchor.constraint(equalTo: tableBottom)
         ])
 
-        if let viewModel {
-            viewModel.onSnapshot = { [weak self] snapshot in self?.render(snapshot) }
-            render(viewModel.snapshot)
-        }
+        viewModel.onSnapshot = { [weak self] snapshot in self?.render(snapshot) }
+        render(viewModel.snapshot)
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -76,7 +74,7 @@ final class ChatViewController: UIViewController {
         guard !didStart else { return }
 
         didStart = true
-        viewModel?.start()
+        viewModel.start()
     }
 
     override func viewDidLayoutSubviews() {
