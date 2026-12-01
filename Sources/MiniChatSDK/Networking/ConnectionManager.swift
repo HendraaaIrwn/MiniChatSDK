@@ -2,6 +2,11 @@ import Foundation
 
 @MainActor
 final class ConnectionManager {
+    private enum Suspension {
+        case healthyConnection
+        case interruptedRecovery
+    }
+
     private struct AcknowledgementDeadline {
         let messageID: UUID
         let token: UUID
@@ -26,6 +31,7 @@ final class ConnectionManager {
     private var connectionTimerToken: UUID?
     private var cancelConnectionTimer: CancelScheduledWork?
     private var acknowledgementDeadline: AcknowledgementDeadline?
+    private var suspension: Suspension?
     private var stopped = false
     private var isDraining = false
 
@@ -55,7 +61,7 @@ final class ConnectionManager {
     }
 
     func start() {
-        guard state == .idle, !stopped else { return }
+        guard state == .idle, suspension == nil, !stopped else { return }
         beginAttempt()
     }
 
@@ -64,14 +70,6 @@ final class ConnectionManager {
 
         retriesUsed = 0
         beginAttempt(restoringFailedQueue: true)
-    }
-
-    func stop() {
-        guard !stopped else { return }
-
-        stopped = true
-        guard state != .idle else { return }
-        endAttempt(in: .idle)
     }
 
     func drainIfPossible() {
@@ -286,5 +284,43 @@ final class ConnectionManager {
         let cancel = cancelConnectionTimer
         cancelConnectionTimer = nil
         cancel?()
+    }
+}
+
+extension ConnectionManager {
+    func stop() {
+        guard !stopped else { return }
+
+        stopped = true
+        suspension = nil
+        guard state != .idle else { return }
+        endAttempt(in: .idle)
+    }
+
+    func suspend() {
+        guard !stopped, suspension == nil else { return }
+
+        switch state {
+        case .connected where isGenerationProvenHealthy:
+            suspension = .healthyConnection
+        case .connecting, .connected, .reconnecting:
+            suspension = .interruptedRecovery
+        case .idle, .failed:
+            return
+        }
+
+        endAttempt(in: .idle)
+    }
+
+    func resume() {
+        guard state == .idle, !stopped, let suspension else { return }
+
+        self.suspension = nil
+        switch suspension {
+        case .healthyConnection:
+            beginAttempt()
+        case .interruptedRecovery:
+            recoverFromFailure()
+        }
     }
 }

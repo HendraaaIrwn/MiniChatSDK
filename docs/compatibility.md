@@ -157,6 +157,12 @@ A current socket generation earns health proof and restores the retry budget aft
 
 The package scheme passed 27 XCTest cases on iPhone 17e Simulator iOS 27.2. UT-05 and the applicable UT-07 cases verified early and late timer callbacks, duplicate handshake, cancelled idle-window replacement, reset after matching echo or full idle, and exhaustion during repeated handshakes and missing echoes. The example built successfully, and SwiftLint strict and SwiftFormat lint passed.
 
+## T16 · Suspend and resume recovery (2026-12-01 WIB)
+
+The manager saves why an active session was suspended before invalidating its transport and timers. In-flight delivery returns to the queue with the same UUID. Foreground consumes the saved reason once. A previously proven generation gets one immediate connection attempt, and its successor starts unproven. Interrupted attempts use the remaining automatic budget, while an unstarted retry resumes with its full original delay. An interrupted fifth retry enters failed on foreground and preserves the pending queue.
+
+The package suite ran 34 XCTest cases with zero failures on iPhone 17e Simulator iOS 27.2. Seven lifecycle tests covered UT-12 and the manager-level termination portion of UT-07, including both fifth-attempt interruption cases, repeated lifecycle calls, and stop during suspension. Example build, SwiftLint strict, and SwiftFormat lint passed. UIKit notification and navigation integration remains in T23.
+
 ## T17 · Draft state and chat snapshots (2026-12-01 WIB)
 
 M7 is based on M6 because the ViewModel depends on the store and delivery manager. It owns the draft, publishes immutable snapshots from canonical message history, and delegates connection intents and queue draining to the manager. Enqueue validates against the same rules that inform Send availability. Successful enqueue clears the draft before publishing; rejected input and full queues preserve it. An invalid reply appears in the snapshot as a nonfatal notice.

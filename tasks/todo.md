@@ -222,11 +222,11 @@ Gunakan matching echo atau idle stabil untuk memulihkan budget dan memberi healt
 
 Implementasikan kebijakan lifecycle di manager sebelum menghubungkannya dengan notifikasi aplikasi dan navigasi UIKit.
 
-- [ ] Saat suspend, simpan alasan dan proof sebelum invalidasi transport/timer, pertahankan counter dan requeue head. Foreground mengonsumsi alasan sekali. Generation proven healthy mendapat satu attempt langsung tanpa reset; successor mulai unproven (`NET-06`).
-- [ ] Generation unproven atau connecting memakai retry berikutnya. Backoff yang belum mulai dijadwalkan ulang dengan delay penuh dan nomor yang sama. Failed tetap failed; fresh atau terminated tidak mulai akibat foreground. Notifikasi duplikat atau tak berurutan menjaga budget dan satu socket.
-- [ ] Verifikasi build, UT-12 dan bagian stop/nonterminal UT-07. Simulasikan retry #5 terputus saat connecting maupun sesudah handshake sebelum proof; queue/ID tetap, status failed, tanpa socket keenam. Uji healthy resume lalu suspend lagi sebelum successor mendapat proof.
+- [x] Saat suspend, simpan alasan dan proof sebelum invalidasi transport/timer, pertahankan counter dan requeue head. Foreground mengonsumsi alasan sekali. Generation proven healthy mendapat satu attempt langsung tanpa reset; successor mulai unproven (`NET-06`).
+- [x] Generation unproven atau connecting memakai retry berikutnya. Backoff yang belum mulai dijadwalkan ulang dengan delay penuh dan nomor yang sama. Failed tetap failed; fresh atau terminated tidak mulai akibat foreground. Notifikasi duplikat atau tak berurutan menjaga budget dan satu socket.
+- [x] Verifikasi build, UT-12 dan bagian stop/nonterminal UT-07. Simulasikan retry #5 terputus saat connecting maupun sesudah handshake sebelum proof; queue/ID tetap, status failed, tanpa socket keenam. Uji healthy resume lalu suspend lagi sebelum successor mendapat proof.
 
-**Dependensi** T15. **File** `Networking/ConnectionManager.swift`, `ConnectionManagerLifecycleTests.swift`, `TestDoubles/FakeScheduler.swift` bila perlu. **Ukuran** M, hingga 3 file.
+**Dependensi** T15. **File** `Networking/ConnectionManager.swift`, `ConnectionManagerLifecycleTests.swift`. **Ukuran** S, 2 file.
 
 ### T17 — Terbitkan snapshot ViewModel
 
