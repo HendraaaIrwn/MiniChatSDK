@@ -159,6 +159,30 @@ final class ChatViewModelTests: XCTestCase {
     }
 
     @MainActor
+    func testCancelledNoticeExpiryDoesNotClearReplacementNotice() throws {
+        let session = try makeSession()
+        let viewModel = session.viewModel
+        viewModel.start()
+        let first = try XCTUnwrap(session.sockets().last)
+        first.emit(.connected)
+        first.emit(.invalidFrame)
+        let cancelledExpiry = try XCTUnwrap(session.scheduler.jobs.indices.last)
+
+        first.emit(.terminated(.error))
+        XCTAssertTrue(session.scheduler.jobs[cancelledExpiry].cancelled)
+        session.scheduler.advance(by: 1)
+        let second = try XCTUnwrap(session.sockets().last)
+        second.emit(.connected)
+        second.emit(.invalidFrame)
+
+        session.scheduler.fireCapturedJob(at: cancelledExpiry)
+        XCTAssertNotNil(viewModel.snapshot.nonfatalError)
+        session.scheduler.advance(by: 4)
+        XCTAssertNil(viewModel.snapshot.nonfatalError)
+        viewModel.stop()
+    }
+
+    @MainActor
     private func makeSession() throws -> ViewModelSession {
         let url = try XCTUnwrap(URL(string: "ws://127.0.0.1:8080"))
         let store = MessageStore()

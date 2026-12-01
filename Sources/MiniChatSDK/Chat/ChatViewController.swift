@@ -7,10 +7,10 @@ final class ChatViewController: UIViewController {
     }
 
     let url: URL
-    let viewModel: ChatViewModel?
+    let viewModel: ChatViewModel
     let tableView = UITableView(frame: .zero, style: .plain)
 
-    private let sessionLifecycle: ChatSessionLifecycle?
+    private let sessionLifecycle: ChatSessionLifecycle
     private let inputBar = ChatInputBar()
     private let connectionView = ChatConnectionView()
     private let connectionPanel = UIScrollView()
@@ -29,10 +29,10 @@ final class ChatViewController: UIViewController {
     private var messages: [ChatMessage] = []
     private var validationMessage: String?
 
-    init(url: URL, viewModel: ChatViewModel?) {
+    init(url: URL, viewModel: ChatViewModel) {
         self.url = url
         self.viewModel = viewModel
-        sessionLifecycle = viewModel.map { ChatSessionLifecycle(viewModel: $0) }
+        sessionLifecycle = ChatSessionLifecycle(viewModel: viewModel)
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -60,32 +60,30 @@ final class ChatViewController: UIViewController {
 
         setupContentLayout()
 
-        if let viewModel {
-            viewModel.onSnapshot = { [weak self] snapshot in self?.render(snapshot) }
-            sessionLifecycle?.onClose = { [weak self] in self?.detachChatControls() }
-            render(viewModel.snapshot)
-        }
+        viewModel.onSnapshot = { [weak self] snapshot in self?.render(snapshot) }
+        sessionLifecycle.onClose = { [weak self] in self?.detachChatControls() }
+        render(viewModel.snapshot)
     }
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        sessionLifecycle?.appear(in: view.window)
+        sessionLifecycle.appear(in: view.window)
     }
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
-        sessionLifecycle?.willDisappear(self)
+        sessionLifecycle.willDisappear(self)
     }
 
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
-        sessionLifecycle?.didDisappear()
+        sessionLifecycle.didDisappear()
     }
 
     override func didMove(toParent parent: UIViewController?) {
         super.didMove(toParent: parent)
         if parent == nil {
-            sessionLifecycle?.removed(self)
+            sessionLifecycle.removed(self)
         }
     }
 
@@ -275,12 +273,6 @@ private extension ChatViewController {
             tableView.trailingAnchor.constraint(equalTo: safeArea.trailingAnchor),
             tableView.heightAnchor.constraint(greaterThanOrEqualToConstant: 0)
         ])
-        guard let viewModel else {
-            tableView.topAnchor.constraint(equalTo: safeArea.topAnchor).isActive = true
-            tableView.bottomAnchor.constraint(equalTo: safeArea.bottomAnchor).isActive = true
-            return
-        }
-
         bindChatControls(to: viewModel)
         for child in [inputBar, connectionPanel] {
             child.translatesAutoresizingMaskIntoConstraints = false
@@ -332,7 +324,7 @@ private extension ChatViewController {
             }
         }
         connectionView.onRetry = { [weak viewModel] in viewModel?.retry() }
-        sessionLifecycle?.onKeyboardChange = { [weak self] notification in self?.updateKeyboard(notification) }
+        sessionLifecycle.onKeyboardChange = { [weak self] notification in self?.updateKeyboard(notification) }
     }
 
     func updateComposerLayout(keyboardLift: CGFloat) {

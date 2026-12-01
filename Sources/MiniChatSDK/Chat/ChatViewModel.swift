@@ -1,3 +1,5 @@
+import Foundation
+
 @MainActor
 final class ChatViewModel {
     private let store: MessageStore
@@ -7,7 +9,7 @@ final class ChatViewModel {
     private var enqueueError: String?
     private var nonfatalError: String?
     private var didShowInvalidFrameNotice = false
-    private var cancelNoticeExpiry: CancelScheduledWork?
+    private var noticeExpiry: (token: UUID, cancel: CancelScheduledWork)?
     private var isEnqueuing = false
 
     var onSnapshot: ((ChatSnapshot) -> Void)?
@@ -32,8 +34,9 @@ final class ChatViewModel {
         store.onChange = { [weak self] _ in self?.publishSnapshot() }
         manager.onStateChange = { [weak self] _ in
             guard let self else { return }
-            cancelNoticeExpiry?()
-            cancelNoticeExpiry = nil
+            let cancelExpiry = noticeExpiry?.cancel
+            noticeExpiry = nil
+            cancelExpiry?()
             didShowInvalidFrameNotice = false
             nonfatalError = nil
             publishSnapshot()
@@ -108,12 +111,14 @@ final class ChatViewModel {
 
         didShowInvalidFrameNotice = true
         nonfatalError = "An invalid reply was ignored."
-        cancelNoticeExpiry = noticeScheduler.schedule(after: 4) { [weak self] in
-            guard let self else { return }
-            cancelNoticeExpiry = nil
+        let token = UUID()
+        let cancel = noticeScheduler.schedule(after: 4) { [weak self] in
+            guard let self, noticeExpiry?.token == token else { return }
+            noticeExpiry = nil
             nonfatalError = nil
             publishSnapshot()
         }
+        noticeExpiry = (token, cancel)
         publishSnapshot()
     }
 

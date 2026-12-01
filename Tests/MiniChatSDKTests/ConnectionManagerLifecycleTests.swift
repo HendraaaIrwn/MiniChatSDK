@@ -228,7 +228,7 @@ final class ChatControllerLifecycleTests: XCTestCase {
         XCTAssertEqual(try resumed.sentTexts.map(EchoEnvelope.decodeTextFrame), [EchoEnvelope(
             id: pending.id, text: pending.text
         )])
-        screen.viewModel?.stop()
+        screen.viewModel.stop()
     }
 
     @MainActor
@@ -264,7 +264,7 @@ final class ChatControllerLifecycleTests: XCTestCase {
         XCTAssertEqual(session.manager.state, .idle)
         XCTAssertEqual(session.sockets().count, 1)
         XCTAssertTrue(session.scheduler.jobs[retryJob].cancelled)
-        XCTAssertNil(screen.viewModel?.onSnapshot)
+        XCTAssertNil(screen.viewModel.onSnapshot)
         XCTAssertNil(session.manager.onStateChange)
         XCTAssertNil(session.manager.onInvalidFrame)
     }
@@ -278,7 +278,7 @@ final class ChatControllerLifecycleTests: XCTestCase {
             released = screen
             screen.loadViewIfNeeded()
             screen.viewDidAppear(false)
-            return try (XCTUnwrap(screen.viewModel), session.socket())
+            return try (screen.viewModel, session.socket())
         }
         XCTAssertNil(released)
 

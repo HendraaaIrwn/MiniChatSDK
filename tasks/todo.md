@@ -34,7 +34,7 @@ Untuk bukti target iOS 12, ambil juga build settings efektif dengan `-showBuildS
 Tentukan environment yang dapat menjalankan compatibility spike dan mencatat bukti yang dapat diulang.
 
 - [x] Catat macOS, arsitektur, Xcode/Swift, runtime simulator, serta ketersediaan perangkat iOS 12.
-- [ ] Konfirmasi akses ke Xcode 15.4/Sonoma atau pasangan lain yang mendukung target iOS 12 (`PKG-03`).
+- [x] Akses Xcode 15.4 pada VM Sonoma 14.8.3 terverifikasi (`PKG-03`).
 - [x] Verifikasi dengan `sw_vers`, `uname -m`, `xcodebuild -version`, `swift --version`, `xcrun simctl list runtimes`, dan matriks Apple. Catat blocker spesifik jika environment belum dapat diakses.
 
 **Dependensi** Tidak ada. **File** Catatan environment PRD/README yang akan dirujuk saat serah terima. **Ukuran** XS, 1 file catatan.
@@ -79,10 +79,10 @@ Buat endpoint repeatable untuk spike dan reviewer demo.
 Uji Starscream `4.0.8` sebagai kandidat pertama melalui consumer. Evaluasi satu alternatif bila kandidat tidak lolos, tetap pada target `.iOS(.v12)`.
 
 - [x] Periksa manifest tag, dependency transitif Apple, lisensi, Swift tools, dan jalur engine iOS 12. Resolve Starscream 4.0.8 dalam checkout spike.
-- [ ] Pin dependency di package setelah build/link target iOS 12 lulus (`PKG-03`).
+- [x] Starscream 4.0.8 dipin setelah build/link target iOS 12 lulus (`PKG-03`).
 - [x] Buktikan handshake, write, matching echo, dan disconnect via server T04 pada runtime tersedia (`NET-01`, `EX-02`). Smoke test lulus di iOS 27.2 dengan build override iOS 15.
-- [ ] Build dan link consumer pada deployment iOS 12 dengan toolchain yang mendukung. Xcode 27.2 menolak target iOS 12 sebelum kompilasi.
-- [ ] Rekam ulang build `generic/platform=iOS` yang lulus dan settings efektif dari toolchain yang kompatibel. Bukti simulator dan percobaan build lokal tersimpan di [catatan kompatibilitas](../docs/compatibility.md). Probe tersedia sebagai patch untuk checkout sementara.
+- [x] Build dan link consumer dengan target iOS 12.0 lulus pada Xcode 15.4 di VM Sonoma.
+- [x] Build `generic/platform=iOS` lulus. Build settings, Mach-O dan Info.plist menunjukkan iOS 12.0. Runtime iOS 12 belum diuji. [Bukti gate](../docs/ios12-build-evidence.md)
 
 **Dependensi** T01, T03, T04. **File** `Package.swift`, `Package.resolved` consumer, probe atau adapter internal sementara, titik integrasi consumer/facade, catatan bukti gate. **Ukuran** M, hingga 5 file.
 
@@ -98,9 +98,9 @@ Siapkan jalur pengujian iOS dan konfigurasi minimal SwiftLint serta Nick Lockwoo
 
 ### Checkpoint 2 — Gate kompatibilitas
 
-- [ ] T05 lulus dengan bukti build/link target iOS 12 dan echo nyata. Status runtime iOS 12 tercatat tersendiri.
+- [x] T05 lulus dengan bukti build/link target iOS 12 dan echo nyata. Runtime iOS 12 tercatat sebagai belum diuji.
 - [x] XCTest scheme, build consumer, format check, dan strict lint dapat dijalankan.
-- [ ] Gate ditinjau sebelum fase fitur.
+- [ ] Gate ditinjau sebelum fase fitur. Bukti build iOS 12 diperoleh setelah pengerjaan fitur dimulai.
 
 ## Fase 3 · Koneksi awal
 
@@ -119,11 +119,11 @@ Buat dua metode throwing main-thread pada `MiniChat` dan endpoint screen minimal
 
 Isolasi hasil spike di balik kontrak transport injectable. Gunakan ulang server dan kode transport yang terbukti pada M1.
 
-- [x] Factory membuat socket baru per attempt. Adapter memetakan handshake, teks, binary/invalid, error dan close ke event internal. Saran reconnect vendor tetap melewati kebijakan manager (`NET-01`, `ARC-01–02`).
+- [x] Adapter memiliki satu socket per instans dan dapat dibuat melalui kontrak factory. Wiring per attempt masuk T09. Adapter memetakan handshake, teks, binary/invalid, error dan close ke event internal. Saran reconnect vendor tetap melewati kebijakan manager (`NET-01`, `ARC-01–02`).
 - [x] Pertahankan TLS trust default, I/O asynchronous, dan log tanpa isi pesan atau credentials. SDK tidak mengubah ATS host.
 - [x] Verifikasi build consumer dan smoke real handshake/write/echo/close pada server T04. Periksa default trust dengan review adapter serta cek kegagalan sertifikat tak tepercaya pada endpoint uji terkontrol bila diperlukan untuk bukti.
 
-- [ ] Aktifkan adapter di manifest reguler setelah gate iOS 12 pada T05 lulus. Checkout spike mengaktifkan kandidat untuk verifikasi.
+- [x] Manifest reguler mengaktifkan adapter Starscream 4.0.8. Build/link target iOS 12 lulus pada Xcode 15.4. [Bukti gate](../docs/ios12-build-evidence.md)
 
 **Dependensi** T05, T06. **File** `Networking/WebSocketTransport.swift`, `Networking/StarscreamTransport.swift` atau adapter dependency yang lulus gate. **Ukuran** S, 2 file.
 
@@ -287,8 +287,8 @@ Render strip status, empty state, dan nonfatal feedback dari snapshot sesi yang 
 
 ### Checkpoint 7 — Alur chat lengkap
 
-- [ ] Clean simulator build. MT-01–07 menggambarkan happy path, keyboard/scroll, recovery otomatis, manual Retry dan invalid input, dengan hasil aktual.
-- [ ] Review example sebagai consumer package dan status dari sesi nyata.
+- [x] Clean simulator build dan demo WebSocket dengan manifest reguler lulus. Bukti MT-01–07 mencakup keyboard/scroll, recovery otomatis, manual Retry, dan input invalid.
+- [x] Example memakai produk Swift Package dan menampilkan status dari sesi WebSocket nyata.
 
 ## Fase 8 · Kesiapan perangkat
 
@@ -298,7 +298,7 @@ Lengkapi aksesibilitas dan tampilan adaptif dengan token yang sama pada semua ko
 
 - [x] Dynamic Type menyesuaikan ukuran bubble dan composer. Struktur aksesibilitas mengekspos arah, isi dan status pesan, serta label input, Send, Retry dan koneksi. Target Send dan Retry minimal 44×44 pt (`UI-08`).
 - [x] Warna light/dark pada iOS 13+ dan fallback light pada iOS 12 tersedia di kode. Border diperbarui saat trait berubah. Kontras teks normal lulus ambang 4,5:1 (`UI-09`).
-- [ ] Selesaikan verifikasi perangkat untuk MT-09 dengan VoiceOver aktif dan runtime iOS 12. Build reguler, pemeriksaan struktur aksesibilitas, serta skenario light/dark dan Dynamic Type terbesar sudah diuji di simulator compact/larger, portrait dan landscape. Toolchain lokal menolak target iOS 12.
+- [x] MT-09 diverifikasi di simulator untuk light/dark dan Dynamic Type, serta dengan VoiceOver aktif pada iPhone 17 iOS 27.2.1. Uji runtime iOS 12 dicatat terpisah sebagai belum dijalankan karena perangkat tidak tersedia.
 
 **Dependensi** T19, T20, T21. **File** `Chat/ChatStyle.swift`, `Chat/MessageCell.swift`, `Chat/ChatInputBar.swift`, `Chat/ChatViewController.swift`. **Ukuran** M, 4 file.
 

@@ -1,3 +1,4 @@
+import Darwin
 import UIKit
 
 /// Configure and create MiniChat screens on the main thread.
@@ -26,6 +27,15 @@ public enum MiniChat {
             }
         }
 
+        if host.hasPrefix("["), host.hasSuffix("]") {
+            // Foundation accepts bracketed hosts without checking the IPv6 literal.
+            let address = host.dropFirst().dropLast().prefix { $0 != "%" }
+            var ipv6 = in6_addr()
+            guard inet_pton(AF_INET6, String(address), &ipv6) == 1 else {
+                throw MiniChatConfigurationError.invalidURL
+            }
+        }
+
         // Starscream 4.0.8 identifies TLS schemes with a case-sensitive comparison.
         components.scheme = scheme
         guard let normalizedURL = components.url else {
@@ -41,17 +51,12 @@ public enum MiniChat {
             throw MiniChatConfigurationError.notConfigured
         }
 
-        #if canImport(Starscream)
-            let store = MessageStore()
-            let manager = ConnectionManager(
-                url: configuredURL, makeTransport: StarscreamTransport.init(url:),
-                scheduler: MainQueueScheduler(), store: store
-            )
-            let viewModel = ChatViewModel(store: store, manager: manager)
-        #else
-            // The regular manifest enables the transport after the deployment compatibility gate.
-            let viewModel: ChatViewModel? = nil
-        #endif
+        let store = MessageStore()
+        let manager = ConnectionManager(
+            url: configuredURL, makeTransport: StarscreamTransport.init(url:),
+            scheduler: MainQueueScheduler(), store: store
+        )
+        let viewModel = ChatViewModel(store: store, manager: manager)
         return ChatViewController(url: configuredURL, viewModel: viewModel)
     }
 }
