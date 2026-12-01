@@ -8,7 +8,7 @@ A UIKit chat SDK for iOS 12 and later, with a runnable example and a local WebSo
 
 | Before Retry | After Retry |
 | :---: | :---: |
-| <img src="docs/images/retry-needed.png" alt="MiniChat shows Connection lost, a Retry button, and messages D and E marked Failed above the keyboard." width="226"> | <img src="docs/images/retry-recovered.png" alt="MiniChat shows Connected, messages D and E marked Sent, and their echoes on the left in order." width="226"> |
+| <img src="docs/images/retry-needed.png" alt="MiniChat shows Connection lost and Retry. I found a table and Meet me upstairs are marked Failed." width="226"> | <img src="docs/images/retry-recovered.png" alt="MiniChat shows Connected. I found a table and Meet me upstairs are marked Sent, with their echoes on the left in order." width="226"> |
 
 Captured during the example's live echo demo on iPhone 18 Pro Simulator.
 
@@ -44,9 +44,9 @@ Open the booted simulator in Xcode's Device Hub and tap **Open Chat** with the p
 
 | Try | Expected result |
 | --- | --- |
-| Send a short or multiline message after **Connected** appears. | The outgoing bubble appears on the right. A matching echo appears on the left and the outgoing message becomes **Sent**. |
-| Stop the server with Ctrl+C. Send `A`, `B`, and `C` while offline, then run `(cd Server && npm start)` before retries are exhausted. | Messages show **Queued** while offline. After reconnect, their echoes arrive in the same order. |
-| Stop the server again and send `D`. Wait for **Connection lost**, restart the server, and tap **Retry**. | `D` becomes **Failed** when retries run out. Retry sends the pending message with its original ID and the matching echo changes it to **Sent**. |
+| Send `Are you here yet?` after **Connected** appears, then try a multiline reply. | The outgoing bubble appears on the right. A matching echo appears on the left and the outgoing message becomes **Sent**. |
+| Stop the server with Ctrl+C. Send `I just arrived.`, `I am in the lobby.`, and `Near the front desk.` while offline, then run `(cd Server && npm start)` before retries are exhausted. | Messages show **Queued** while offline. After reconnect, their echoes arrive in the same order. |
+| Stop the server again. Send `I found a table.` followed by `Meet me upstairs.` while offline. Wait for **Connection lost**, restart the server, and tap **Retry**. | Both messages show **Failed** when retries run out. Retry sends them with their original IDs and the matching echoes change them to **Sent**. |
 
 If the example stays in **Connecting**, check that the server is listening on port 8080 and that the endpoint is `ws://127.0.0.1:8080`.
 
@@ -116,7 +116,7 @@ flowchart LR
 The client sends a JSON envelope with a UUID and text. The local server echoes the envelope to the same client.
 
 ```json
-{"id":"cd4aafe1-43bd-4a19-9578-b58edcc09d70","text":"Hello"}
+{"id":"cd4aafe1-43bd-4a19-9578-b58edcc09d70","text":"Are you here yet?"}
 ```
 
 ```mermaid
