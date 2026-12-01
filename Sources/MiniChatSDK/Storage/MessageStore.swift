@@ -52,6 +52,11 @@ final class MessageStore {
         return message
     }
 
+    func clearSession() {
+        pendingIndices.removeAll()
+        history.removeAll()
+    }
+
     func markHeadSending(id: UUID) {
         guard let index = pendingIndices.first, history[index].id == id,
               history[index].kind == .outgoing(.queued)
