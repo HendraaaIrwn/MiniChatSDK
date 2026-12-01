@@ -8,8 +8,11 @@ let package = Package(
     products: [
         .library(name: "MiniChatSDK", targets: ["MiniChatSDK"])
     ],
+    dependencies: [
+        .package(url: "https://github.com/daltoniam/Starscream.git", exact: "4.0.8")
+    ],
     targets: [
-        .target(name: "MiniChatSDK"),
+        .target(name: "MiniChatSDK", dependencies: ["Starscream"]),
         .testTarget(name: "MiniChatSDKTests", dependencies: ["MiniChatSDK"])
     ],
     swiftLanguageVersions: [.v5]
