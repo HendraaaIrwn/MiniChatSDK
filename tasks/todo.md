@@ -123,7 +123,7 @@ Isolasi hasil spike di balik kontrak transport injectable. Gunakan ulang server 
 - [x] Pertahankan TLS trust default, I/O asynchronous, dan log tanpa isi pesan atau credentials. SDK tidak mengubah ATS host.
 - [x] Verifikasi build consumer dan smoke real handshake/write/echo/close pada server T04. Periksa default trust dengan review adapter serta cek kegagalan sertifikat tak tepercaya pada endpoint uji terkontrol bila diperlukan untuk bukti.
 
-- [ ] Aktifkan adapter di manifest reguler setelah gate iOS 12 pada T05 lulus. Checkout spike mengaktifkan kandidat untuk verifikasi.
+- [x] Manifest reguler mengaktifkan adapter Starscream 4.0.8. Build/link target iOS 12 lulus pada Xcode 15.4. [Bukti gate](../docs/ios12-build-evidence.md)
 
 **Dependensi** T05, T06. **File** `Networking/WebSocketTransport.swift`, `Networking/StarscreamTransport.swift` atau adapter dependency yang lulus gate. **Ukuran** S, 2 file.
 
