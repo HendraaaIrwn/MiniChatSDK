@@ -314,8 +314,8 @@ Hubungkan manager dengan lifecycle app dan pastikan sesi selesai hanya pada penu
 
 ### Checkpoint 8 — Kesiapan perangkat
 
-- [ ] MT-08/09, test suite simulator, format check dan strict lint lulus; status runtime iOS 12 siap dilaporkan sesuai evidence.
-- [ ] Review cleanup observer, weak callback, dan independent session.
+- [x] MT-08/09, test suite simulator, format check dan strict lint lulus. VoiceOver diuji pada iPhone 17 iOS 27.2.1. Runtime iOS 12 belum diuji karena perangkat tidak tersedia.
+- [x] Cleanup observer, weak callback, dan sesi independen ditinjau. Tes lifecycle dan isolasi sesi lulus.
 
 ## Fase 9 · Serah terima
 
@@ -323,9 +323,9 @@ Hubungkan manager dengan lifecycle app dan pastikan sesi selesai hanya pada penu
 
 Buat README reviewer-first dalam bahasa Inggris. Satukan bukti P0 yang telah diperoleh dan jalur demo 3–5 menit.
 
-- [ ] Quick start berisi tool/version aktual, `npm ci`/`npm start`, project/scheme/destination, endpoint dan hasil yang diharapkan, dua metode publik beserta error handling, serta cara mendemokan recovery/FIFO/Retry (`DOC-01`).
-- [ ] Catat MVVM, kompatibilitas/dependency pin, semantics echo, budget/reset dan health proof, in-memory queue, risiko server duplicate/half-open, frame cap yang tersedia di adapter, keterbatasan lifecycle dan perbaikan terurut (`DOC-02`).
-- [ ] Verifikasi panduan terhadap output aktual XCTest UT-01–12, hasil lint/format, MT-01–09, pemisahan compile/runtime dan versi/revisi tools. Siapkan rekap pass/fail/not run agar bisa dilengkapi dari clean clone.
+- [x] Quick start berisi tool/version aktual, `npm ci`/`npm start`, project/scheme/destination, endpoint dan hasil yang diharapkan, dua metode publik beserta error handling, serta cara mendemokan recovery/FIFO/Retry (`DOC-01`).
+- [x] Catat MVVM, kompatibilitas/dependency pin, semantics echo, budget/reset dan health proof, in-memory queue, risiko server duplicate/half-open, frame cap yang tersedia di adapter, keterbatasan lifecycle dan perbaikan terurut (`DOC-02`).
+- [x] Verifikasi panduan terhadap 47 XCTest, hasil lint/format, bukti MT-01–09 dan hasil replay command. README membedakan build/link iOS 12 yang lulus, runtime iOS 12 yang belum diuji, dan verifikasi clean clone pada T25.
 
 **Dependensi** T22, T23. **File** `README.md`. **Ukuran** XS, 1 file.
 
@@ -333,14 +333,14 @@ Buat README reviewer-first dalam bahasa Inggris. Satukan bukti P0 yang telah dip
 
 Jalankan persis jalur reviewer dari clone terpisah dan catat bukti versi akhir sebelum menandai P0 siap.
 
-- [ ] MT-10 membuktikan clean clone resolve, build/link deployment iOS 12, build/simulator test UT-01–12, format, lint dan demo WebSocket/FIFO. Catat toolchain, command, scheme, destination, dan hasil aktual (`PKG-03`, `TST-01–03`, `QLT-03`, `DOC-01`).
-- [ ] Jalankan MT-11 pada perangkat iOS 12 bila tersedia; jika belum ada, catat `runtime not tested` terpisah dari hasil compile. Koreksi instruksi dan ulangi langkah clean clone yang gagal (`DOC-02`).
-- [ ] Verifikasi semua acceptance P0 pada peta bukti, `git log --oneline`, working tree bersih, file ignore, shared scheme dan lockfile, serta akses reviewer pada repo yang ditunjuk (`GIT-01–02`).
+- [x] MT-10 lulus dengan manifest reguler. Clean clone, resolve Starscream, build simulator, 47 XCTest, format/lint, dan demo FIFO otomatis serta Retry manual lulus. Build/link iOS 12 lulus pada Xcode 15.4. Hasil dan toolchain dicatat di README.
+- [x] Perangkat iOS 12 tidak tersedia. MT-11 dicatat sebagai `runtime not tested` terpisah dari hasil build/link. Perintah membuka simulator dikoreksi untuk Device Hub dan diuji ulang (`DOC-02`).
+- [x] Peta acceptance P0 ditinjau dan gap dicatat. Riwayat Git, working tree clone, file ignore, shared scheme, lockfile, dan akses reviewer publik sudah diperiksa (`GIT-01–02`).
 
 **Dependensi** T24. **File** `README.md` untuk hasil akhir atau koreksi command. **Ukuran** XS, 1 file untuk pencatatan; perbaikan P0 yang ditemukan dikerjakan pada tugas pemiliknya lalu diverifikasi ulang.
 
 ### Checkpoint 9 — Siap direview
 
-- [ ] Seluruh acceptance ID P0 punya bukti yang dapat ditelusuri. Tiga XCTest inti dan regresi P0 telah dijalankan, dengan hasil tercatat.
-- [ ] Clean clone, demo real echo/offline/recovery, lint/format dan build target iOS 12 lulus. Runtime iOS 12 dilaporkan sesuai hasil aktual.
-- [ ] README, history, lockfile, dan shared scheme siap dipakai reviewer. Catat gap yang masih menghalangi submission bila ada.
+- [x] Bukti acceptance P0 dapat ditelusuri, termasuk tiga XCTest inti dan regresi P0. Uji runtime iOS 12 yang bersyarat tercatat sebagai belum diuji.
+- [x] Clean clone, demo real echo/offline/recovery, lint/format dan build/link target iOS 12 lulus. Runtime iOS 12 dilaporkan terpisah.
+- [x] README, history, lockfile, dan shared scheme siap dipakai reviewer. Gate yang masih menghalangi submission dicatat di README.
