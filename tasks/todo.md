@@ -100,7 +100,7 @@ Siapkan jalur pengujian iOS dan konfigurasi minimal SwiftLint serta Nick Lockwoo
 
 - [x] T05 lulus dengan bukti build/link target iOS 12 dan echo nyata. Runtime iOS 12 tercatat sebagai belum diuji.
 - [x] XCTest scheme, build consumer, format check, dan strict lint dapat dijalankan.
-- [x] Gate ditinjau ulang sebelum sign-off akhir. Bukti build iOS 12 diperoleh setelah pengerjaan fitur.
+- [ ] Gate ditinjau sebelum fase fitur. Bukti build iOS 12 diperoleh setelah pengerjaan fitur dimulai.
 
 ## Fase 3 · Koneksi awal
 
@@ -119,7 +119,7 @@ Buat dua metode throwing main-thread pada `MiniChat` dan endpoint screen minimal
 
 Isolasi hasil spike di balik kontrak transport injectable. Gunakan ulang server dan kode transport yang terbukti pada M1.
 
-- [x] Factory membuat socket baru per attempt. Adapter memetakan handshake, teks, binary/invalid, error dan close ke event internal. Saran reconnect vendor tetap melewati kebijakan manager (`NET-01`, `ARC-01–02`).
+- [x] Adapter memiliki satu socket per instans dan dapat dibuat melalui kontrak factory. Wiring per attempt masuk T09. Adapter memetakan handshake, teks, binary/invalid, error dan close ke event internal. Saran reconnect vendor tetap melewati kebijakan manager (`NET-01`, `ARC-01–02`).
 - [x] Pertahankan TLS trust default, I/O asynchronous, dan log tanpa isi pesan atau credentials. SDK tidak mengubah ATS host.
 - [x] Verifikasi build consumer dan smoke real handshake/write/echo/close pada server T04. Periksa default trust dengan review adapter serta cek kegagalan sertifikat tak tepercaya pada endpoint uji terkontrol bila diperlukan untuk bukti.
 
