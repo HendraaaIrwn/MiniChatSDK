@@ -2,7 +2,7 @@
 
 MiniChatSDK is a Swift Package that provides a UIKit chat screen for a WebSocket echo service. It includes an in-memory outbox, ordered delivery, bounded reconnect, and a two-screen example app that consumes the package through its public API.
 
-The standard package includes Starscream 4.0.8 and powers the live example. The consumer builds and links for iOS 12.0 with Xcode 15.4. Runtime on an iOS 12 device remains untested. [Deployment evidence](#clean-clone-verification)
+The standard package includes Starscream 4.0.8 and powers the live example. The consumer builds and links for iOS 12.0 with Xcode 15.4. Runtime on an iOS 12 device remains untested.
 
 ## Quick start
 
@@ -123,41 +123,3 @@ xcodebuild -project Example/MiniChatExample.xcodeproj -scheme MiniChatExample \
   -destination 'generic/platform=iOS' -derivedDataPath DerivedData/ReviewerIOS12 \
   CODE_SIGNING_ALLOWED=NO build
 ```
-
-### Verification evidence
-
-| Check | Status | Evidence |
-| --- | --- | --- |
-| Package XCTest | Pass | 47 tests, 0 failures on iPhone 17e Simulator, iOS 27.2. |
-| UT-01–03 | Pass | Five-attempt exhaustion, offline FIFO drain, and handshake/reconnect transitions. [Tests](Tests/MiniChatSDKTests) |
-| UT-04–06 | Pass | Stable pending IDs, acknowledgement and health-proof behavior, failed queue, and manual Retry. [SDK tests](Tests/MiniChatSDKTests) |
-| UT-07–09 | Pass | Duplicate, cancelled, and stale events, deadline races, invalid frames, and matching-echo validation. [Delivery tests](Tests/MiniChatSDKTests/ConnectionManagerDeliveryTests.swift) |
-| UT-10–12 | Pass | Draft validation and deduplication, URL validation and independent controller snapshots, and lifecycle retry accounting. [Lifecycle tests](Tests/MiniChatSDKTests/ConnectionManagerLifecycleTests.swift) |
-| Example schemes, package resolution and lint | Pass | Build and launch of the shared example scheme on the simulator. SwiftLint 0.65.1 strict and SwiftFormat 0.64.7 lint passed. |
-| MT-01, MT-05, MT-06 | Pass | Connect/empty state, FIFO after server restart, and exhaustion followed by one manual Retry connection. |
-| MT-02 | Pass on milestone build | Message directions, multiline text, long-word wrapping and row reuse, and correct echo and status. Emoji and exact Unicode preservation were also checked by XCTest. |
-| MT-03, MT-04 | Pass on milestone build | Portrait and landscape keyboard, drag-to-dismiss, iPad floating keyboard, and reading position during delayed echoes. Physical keyboard untested. |
-| MT-07 | Pass on milestone build | Rapid tap, whitespace, oversized drafts, and full queue. |
-| MT-08 | Pass on milestone build | Cancelled and completed back gestures, modal dismissal, independent reopen, and foreground resend with the same ID. |
-| MT-09 | Pass | Light and dark, largest Dynamic Type, and automated accessibility checks passed. A VoiceOver walkthrough on iPhone 17 confirmed the controls and both message directions. |
-| iOS 12 build and link | Pass | Xcode 15.4 on Sonoma built the standard consumer. Build settings, app plist, and Mach-O minimum were 12.0. |
-| MT-10 clean-clone sign-off | Pass | The simulator demo and tests use the standard manifest. The iOS 12 consumer built and linked on Sonoma. |
-| MT-11 iOS 12 runtime | Not run | No iOS 12 device was available. |
-
-### Clean-clone verification
-
-On 2026-12-02 WIB, a public clean clone of `main` at [`59e8468`](https://github.com/HendraaaIrwn/MiniChatSDK/commit/59e846896f3d6452be98cc477b51a8f76c6837d9) resolved the checked-in Starscream 4.0.8 pin. Xcode 27.2 (27B52) ran 47 XCTest cases with zero failures on iPhone 17e Simulator, iOS 27.2. The shared example build, `npm ci`, SwiftFormat 0.64.7, and SwiftLint 0.65.1 strict passed. The checkout remained clean.
-
-The example built from the same checkout passed a live replay on iPhone 18 Pro Simulator, iOS 27.2, using the checked-in echo server. The replay covered short and multiline messages, a single send from a double tap, FIFO delivery after automatic recovery, and manual Retry after exhaustion.
-
-Xcode 15.4 on Sonoma 14.8.3 built and linked the same revision with the checked-in deployment target. The effective setting, Mach-O, and app plist reported iOS 12.0. **iOS 12 runtime was not tested.** A separate VoiceOver walkthrough on iPhone 17 with iOS 27.2.1 confirmed the connection status, input, Send control, and both message directions.
-
-| P0 acceptance group | Review outcome |
-| --- | --- |
-| GIT-01–02, DOC-01–02 | Public clone, incremental history, shared scheme, server lockfile, and reviewer instructions checked. |
-| PKG-01–03, API-01–03 | Manifest, package consumer, and configuration tests passed. PKG-03 build and link passed on Xcode 15.4. The iOS 12 runtime result is recorded separately. |
-| UI-01–09 | Simulator appearance and accessibility checks and a physical VoiceOver walkthrough passed. iOS 12 device appearance remains untested. |
-| NET-01–06, QUE-01–05, EX-01–03 | Deterministic regressions and the live reviewer replay cover connection, recovery, FIFO, and demo flows with the regular manifest. |
-| TST-01–03, ARC-01–03, QLT-01–03 | XCTest, lifecycle and ownership review, and quality checks are documented. Ponytail full was applied during bootstrap. [Ponytail revision](https://github.com/DietrichGebert/ponytail/blob/ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10/skills/ponytail/SKILL.md) |
-
-For future replays, record the commit, toolchain, simulator or device, resolved dependency revision, and outcomes of the verification commands and demo steps. Record build and link results separately from device runtime results. [PRD](docs/PRD.md)
