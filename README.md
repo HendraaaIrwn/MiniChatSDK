@@ -4,6 +4,14 @@ A UIKit chat SDK for iOS 12 and later, with a runnable example and a local WebSo
 
 ## Run the example
 
+### Demo preview
+
+| Before Retry | After Retry |
+| :---: | :---: |
+| <img src="docs/images/retry-needed.png" alt="MiniChat shows Connection lost, a Retry button, and messages D and E marked Failed above the keyboard." width="226"> | <img src="docs/images/retry-recovered.png" alt="MiniChat shows Connected, messages D and E marked Sent, and their echoes on the left in order." width="226"> |
+
+Captured during the example's live echo demo on iPhone 18 Pro Simulator.
+
 ### Start the server and build the app
 
 The example was tested with Xcode 27.2, the iOS 27.2 Simulator, and Node.js 26.13.1 with npm. In the first terminal, clone the repo and start the local echo server. Leave it running while you build the app.
@@ -111,9 +119,32 @@ The client sends a JSON envelope with a UUID and text. The local server echoes t
 {"id":"cd4aafe1-43bd-4a19-9578-b58edcc09d70","text":"Hello"}
 ```
 
-1. A valid Send adds the message to the tail of the outbox as **Queued**. Once connected, the head becomes **Sending**.
-2. An echo must match the head's UUID and text on the active connection. The SDK then marks it **Sent**, adds the incoming bubble, and advances to the next head.
-3. If the socket drops or the echo deadline expires, the SDK keeps the original head and UUID for the next attempt. On retry exhaustion, pending messages become **Failed**. Manual Retry restores the queue in its original order.
+```mermaid
+sequenceDiagram
+    participant UI as Chat UI
+    participant Queue as Outbox
+    participant SDK as Connection manager
+    participant Server as Echo server
+
+    UI->>Queue: Send while offline
+    Queue-->>UI: Show Queued
+    alt Server returns within the retry budget
+        SDK->>Server: Reconnect
+    else Retry budget exhausted
+        SDK->>Queue: Mark pending messages Failed
+        UI->>SDK: Tap Retry after server restarts
+        SDK->>Queue: Restore pending order
+        SDK->>Server: Reconnect manually
+    end
+    SDK->>Queue: Take the oldest pending message
+    Queue-->>UI: Show Sending
+    SDK->>Server: Send text with the original UUID
+    Server-->>SDK: Echo the UUID and text
+    SDK->>Queue: Mark Sent and advance after a match
+    Queue-->>UI: Show Sent and incoming echo
+```
+
+An echo must match the head's UUID and text on the active connection. If the socket drops or the echo deadline expires, the SDK keeps the head and its UUID for the next attempt.
 
 Connection and echo acknowledgement each have a 10-second deadline. Automatic retry waits 1, 2, 4, 8, then 16 seconds. The budget resets after a matching echo, ten connected seconds with an empty outbox, or manual Retry. A socket write completing only indicates a local transport event. A lost echo can cause the same UUID to reach the server again.
 
