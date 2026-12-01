@@ -74,7 +74,7 @@ final class ConnectionManagerTests: XCTestCase {
         staleCallback(.terminated(.error))
         scheduler.fireCapturedJob(at: 0)
 
-        XCTAssertEqual(states, [.connecting, .failed])
+        XCTAssertEqual(states, [.connecting, .reconnecting(attempt: 1)])
         XCTAssertNil(transport.onEvent)
         XCTAssertTrue(scheduler.jobs[0].cancelled)
         XCTAssertEqual(transport.connectCount, 1)
@@ -96,7 +96,9 @@ final class ConnectionManagerTests: XCTestCase {
         staleCallback(.terminated(.error))
         staleCallback(.terminated(.closed(code: 1000)))
 
-        XCTAssertEqual(states, [.connecting, .connected, .failed])
+        XCTAssertEqual(states, [.connecting, .connected, .reconnecting(attempt: 1)])
+        XCTAssertEqual(scheduler.jobs.map(\.deadline), [10, 1])
+        XCTAssertEqual(session.transports.count, 1)
         XCTAssertEqual(transport.disconnectCount, 1)
         XCTAssertTrue(scheduler.jobs[0].cancelled)
     }
@@ -169,18 +171,142 @@ final class ConnectionManagerTests: XCTestCase {
         XCTAssertEqual(transport.disconnectCount, 1)
     }
 
-    private struct Session {
-        let manager: ConnectionManager
-        let transport: MockTransport
-        let scheduler: FakeScheduler
+    @MainActor
+    func testReconnectStopsAfterMaximumAttempts() throws {
+        let session = try makeSession()
+        let manager = session.manager
+        let scheduler = session.scheduler
+        manager.start()
+        session.transport.emit(.terminated(.error))
+
+        var elapsed: TimeInterval = 0
+        for (index, delay) in [1.0, 2, 4, 8, 16].enumerated() {
+            XCTAssertEqual(manager.state, .reconnecting(attempt: index + 1))
+            let pending = scheduler.jobs.filter { !$0.cancelled && !$0.fired }
+            XCTAssertEqual(pending.map(\.deadline), [elapsed + delay])
+            let backoffIndex = scheduler.jobs.count - 1
+
+            scheduler.advance(by: delay - 0.5)
+            XCTAssertEqual(session.transports.count, index + 1)
+            scheduler.advance(by: 0.5)
+            elapsed += delay
+
+            XCTAssertEqual(manager.state, .connecting)
+            XCTAssertEqual(session.transports.count, index + 2)
+            XCTAssertTrue(scheduler.jobs[backoffIndex].cancelled)
+            scheduler.fireCapturedJob(at: backoffIndex)
+            let socket = try XCTUnwrap(session.transports.last)
+            XCTAssertEqual(socket.connectCount, 1)
+            socket.emit(.terminated(.error))
+        }
+
+        XCTAssertEqual(manager.state, .failed)
+        XCTAssertTrue(scheduler.jobs.allSatisfy { $0.cancelled || $0.fired })
+        for index in scheduler.jobs.indices {
+            scheduler.fireCapturedJob(at: index)
+        }
+        scheduler.advance(by: 60)
+        XCTAssertEqual(session.transports.map(\.connectCount), Array(repeating: 1, count: 6))
+        XCTAssertEqual(session.transports.map(\.disconnectCount), Array(repeating: 1, count: 6))
+        XCTAssertEqual(manager.state, .failed)
+    }
+
+    @MainActor
+    func testConnectionStateTransitions() throws {
+        let session = try makeSession()
+        let manager = session.manager
+        let scheduler = session.scheduler
+        var states = [manager.state]
+        manager.onStateChange = { states.append($0) }
+
+        manager.start()
+        let staleCallback = try XCTUnwrap(session.transport.onEvent)
+        staleCallback(.connected)
+        staleCallback(.terminated(.closed(code: 1000)))
+        scheduler.advance(by: 1)
+        staleCallback(.connected)
+        scheduler.fireCapturedJob(at: 0)
+
+        XCTAssertEqual(manager.state, .connecting)
+        let retryTransport = try XCTUnwrap(session.transports.last)
+        XCTAssertFalse(retryTransport === session.transport)
+        retryTransport.emit(.connected)
+        XCTAssertEqual(states, [.idle, .connecting, .connected, .reconnecting(attempt: 1), .connecting, .connected])
+        manager.stop()
+    }
+
+    @MainActor
+    func testHandshakeDoesNotRestoreRetryBudget() throws {
+        let session = try makeSession()
+        let manager = session.manager
+        let scheduler = session.scheduler
+        manager.start()
+        session.transport.emit(.terminated(.error))
+        scheduler.advance(by: 1)
+
+        let retryTransport = try XCTUnwrap(session.transports.last)
+        retryTransport.emit(.connected)
+        retryTransport.emit(.terminated(.closed(code: 1000)))
+
+        XCTAssertEqual(manager.state, .reconnecting(attempt: 2))
+        scheduler.fireCapturedJob(at: 1)
+        XCTAssertEqual(manager.state, .reconnecting(attempt: 2))
+        XCTAssertEqual(session.transports.count, 2)
+        let pending = scheduler.jobs.filter { !$0.cancelled && !$0.fired }
+        XCTAssertEqual(pending.map(\.deadline), [3])
+    }
+
+    @MainActor
+    func testStopDuringBackoffPreventsAnotherSocket() throws {
+        let session = try makeSession()
+        let manager = session.manager
+        let scheduler = session.scheduler
+        manager.start()
+        session.transport.emit(.terminated(.error))
+
+        manager.stop()
+        scheduler.fireCapturedJob(at: 1)
+        scheduler.advance(by: 60)
+
+        XCTAssertEqual(manager.state, .idle)
+        XCTAssertTrue(scheduler.jobs[1].cancelled)
+        XCTAssertEqual(session.transports.count, 1)
+        XCTAssertEqual(session.transport.disconnectCount, 1)
     }
 
     @MainActor
     private func makeSession() throws -> Session {
         let url = try XCTUnwrap(URL(string: "ws://127.0.0.1:8080"))
-        let transport = MockTransport()
+        let factory = TransportFactory()
         let scheduler = FakeScheduler()
-        let manager = ConnectionManager(url: url, makeTransport: { _ in transport }, scheduler: scheduler)
-        return Session(manager: manager, transport: transport, scheduler: scheduler)
+        let manager = ConnectionManager(url: url, makeTransport: factory.make, scheduler: scheduler)
+        return Session(manager: manager, factory: factory, scheduler: scheduler)
+    }
+}
+
+@MainActor
+private final class TransportFactory {
+    let first = MockTransport()
+    private(set) var transports: [MockTransport] = []
+
+    func make(_: URL) -> any WebSocketTransport {
+        let transport = transports.isEmpty ? first : MockTransport()
+        transports.append(transport)
+        return transport
+    }
+}
+
+@MainActor
+private struct Session {
+    let manager: ConnectionManager
+    let factory: TransportFactory
+    let scheduler: FakeScheduler
+
+    var transport: MockTransport {
+        factory.first
+    }
+
+    var transports: [MockTransport] {
+        factory.transports
     }
 }

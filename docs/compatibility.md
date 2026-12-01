@@ -118,3 +118,11 @@ xcodebuild -project Example/MiniChatExample.xcodeproj -scheme MiniChatExample \
   -destination 'platform=iOS Simulator,id=0AAC3F31-211F-4B96-8E09-A4F342C2BF5E' \
   -derivedDataPath DerivedData/T07-example IPHONEOS_DEPLOYMENT_TARGET=15.0 build
 ```
+
+## T10 · Bounded reconnect (2026-12-01 WIB)
+
+The connection manager owns one retry counter and one active connection timer. It closes an invalidated socket before scheduling another attempt. The initial connection is separate from the five automatic retries. The delay sequence is 1, 2, 4, 8, and 16 seconds. The counter increments when the timer starts the attempt. A handshake leaves the counter intact, while exhausting all five retries moves the manager to `failed` with no work pending. Retry budget resets and the idle stability window are tracked in T14 and T15.
+
+- UT-01 and UT-03 passed under virtual time. The suite also checked stale callbacks and timers, duplicate failure events, handshake without counter reset, and stopping during backoff. The package scheme reported 12 tests with zero failures on iPhone 17e Simulator, iOS 27.2.
+- A temporary integration smoke with the Starscream candidate, GCD scheduler, and a controlled copy of the T04 echo server passed. The server dropped the first connection, then returned the matching frame on the second connection. The manager observed `connected → reconnecting(1) → connecting → connected`.
+- The example build, SwiftLint strict, and SwiftFormat lint passed. Simulator build and test commands used the same destinations and local deployment overrides as T09. The iOS 12 deployment gate remains open.

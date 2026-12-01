@@ -148,9 +148,9 @@ Tambahkan state awal serta deadline connect dan test seams untuk menguji koneksi
 
 Lengkapi state machine koneksi dari failure aktif hingga reconnect atau exhaustion dengan virtual time.
 
-- [ ] Hanya satu retry terjadwal; jalankan setelah 1/2/4/8/16 detik, hitung saat attempt mulai, dan masuk failed setelah lima retry tanpa recovery. `error` + `closed` generasi sama dihitung sekali (`NET-02`, `NET-05`).
-- [ ] Reconnect timer memeriksa token, expected state dan attempt/epoch. Handshake menghasilkan `connected` tanpa reset counter. Event yang stale atau di state salah tidak memicu koneksi paralel.
-- [ ] Verifikasi build dan UT-01/03: seluruh penundaan, transisi, jumlah attempt, dan tiadanya timer sesudah failed.
+- [x] Hanya satu retry terjadwal; jalankan setelah 1/2/4/8/16 detik, hitung saat attempt mulai, dan masuk failed setelah lima retry tanpa recovery. `error` + `closed` generasi sama dihitung sekali (`NET-02`, `NET-05`).
+- [x] Reconnect timer memeriksa token, expected state dan attempt/epoch. Handshake menghasilkan `connected` tanpa reset counter. Event yang stale atau di state salah tidak memicu koneksi paralel.
+- [x] Verifikasi build dan UT-01/03: seluruh penundaan, transisi, jumlah attempt, dan tiadanya timer sesudah failed.
 
 **Dependensi** T09. **File** `Networking/ConnectionManager.swift`, `Models/ConnectionState.swift`, `ConnectionManagerTests.swift`. **Ukuran** M, 3 file.
 
