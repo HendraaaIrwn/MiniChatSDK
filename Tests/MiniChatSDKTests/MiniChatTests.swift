@@ -50,9 +50,9 @@ final class MiniChatTests: XCTestCase {
         XCTAssertEqual(next.url, remoteURL)
         XCTAssertEqual(next.title, "MiniChat")
 
-        let ipv6URL = try XCTUnwrap(URL(string: "WS://[::1]:8080/socket"))
+        let ipv6URL = try XCTUnwrap(URL(string: "WSS://[::1]:8080/socket"))
         try MiniChat.configure(url: ipv6URL)
         let ipv6 = try XCTUnwrap(try MiniChat.makeChatViewController() as? ChatViewController)
-        XCTAssertEqual(ipv6.url, ipv6URL)
+        XCTAssertEqual(ipv6.url.absoluteString, "wss://[::1]:8080/socket")
     }
 }

@@ -8,7 +8,7 @@ public enum MiniChat {
     /// Stores an absolute WebSocket endpoint for future screens.
     /// Use `wss` for remote endpoints and `ws` for the local demo.
     public static func configure(url: URL) throws {
-        guard let components = URLComponents(string: url.relativeString),
+        guard var components = URLComponents(string: url.relativeString),
               let scheme = components.scheme?.lowercased(),
               scheme == "ws" || scheme == "wss",
               let host = components.host, !host.isEmpty,
@@ -26,7 +26,13 @@ public enum MiniChat {
             }
         }
 
-        configuredURL = url
+        // Starscream 4.0.8 identifies TLS schemes with a case-sensitive comparison.
+        components.scheme = scheme
+        guard let normalizedURL = components.url else {
+            throw MiniChatConfigurationError.invalidURL
+        }
+
+        configuredURL = normalizedURL
     }
 
     /// Creates an independent chat screen using the current endpoint.
