@@ -333,9 +333,9 @@ Buat README reviewer-first dalam bahasa Inggris. Satukan bukti P0 yang telah dip
 
 Jalankan persis jalur reviewer dari clone terpisah dan catat bukti versi akhir sebelum menandai P0 siap.
 
-- [ ] MT-10 membuktikan clean clone resolve, build/link deployment iOS 12, build/simulator test UT-01–12, format, lint dan demo WebSocket/FIFO. Catat toolchain, command, scheme, destination, dan hasil aktual (`PKG-03`, `TST-01–03`, `QLT-03`, `DOC-01`).
-- [ ] Jalankan MT-11 pada perangkat iOS 12 bila tersedia; jika belum ada, catat `runtime not tested` terpisah dari hasil compile. Koreksi instruksi dan ulangi langkah clean clone yang gagal (`DOC-02`).
-- [ ] Verifikasi semua acceptance P0 pada peta bukti, `git log --oneline`, working tree bersih, file ignore, shared scheme dan lockfile, serta akses reviewer pada repo yang ditunjuk (`GIT-01–02`).
+- [ ] MT-10 parsial. Clean clone publik, resolve Starscream, build simulator, 46 XCTest, format/lint, dan demo WebSocket FIFO otomatis serta Retry manual lulus. Build/link iOS 12 masih terblokir (`PKG-03`). Toolchain, command, scheme, destination, dan hasil dicatat di README.
+- [x] Perangkat iOS 12 tidak tersedia. MT-11 dicatat sebagai `runtime not tested` terpisah dari hasil build/link. Perintah membuka simulator dikoreksi untuk Device Hub dan diuji ulang (`DOC-02`).
+- [x] Peta acceptance P0 ditinjau dan gap dicatat. Riwayat Git, working tree clone, file ignore, shared scheme, lockfile, dan akses reviewer publik sudah diperiksa (`GIT-01–02`).
 
 **Dependensi** T24. **File** `README.md` untuk hasil akhir atau koreksi command. **Ukuran** XS, 1 file untuk pencatatan; perbaikan P0 yang ditemukan dikerjakan pada tugas pemiliknya lalu diverifikasi ulang.
 
@@ -343,4 +343,4 @@ Jalankan persis jalur reviewer dari clone terpisah dan catat bukti versi akhir s
 
 - [ ] Seluruh acceptance ID P0 punya bukti yang dapat ditelusuri. Tiga XCTest inti dan regresi P0 telah dijalankan, dengan hasil tercatat.
 - [ ] Clean clone, demo real echo/offline/recovery, lint/format dan build target iOS 12 lulus. Runtime iOS 12 dilaporkan sesuai hasil aktual.
-- [ ] README, history, lockfile, dan shared scheme siap dipakai reviewer. Catat gap yang masih menghalangi submission bila ada.
+- [x] README, history, lockfile, dan shared scheme siap dipakai reviewer. Gate yang masih menghalangi submission dicatat di README.

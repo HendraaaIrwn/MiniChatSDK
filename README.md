@@ -36,13 +36,13 @@ xcodebuild -project Example/MiniChatExample.xcodeproj -scheme MiniChatExample \
   -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" \
   -derivedDataPath DerivedData/ReviewerDemo IPHONEOS_DEPLOYMENT_TARGET=15.0 build
 
-open -a Simulator
+open "$(dirname "$(xcode-select -p)")/Applications/DeviceHub.app"
 xcrun simctl install "$SIMULATOR_UDID" \
   DerivedData/ReviewerDemo/Build/Products/Debug-iphonesimulator/MiniChatExample.app
 xcrun simctl launch "$SIMULATOR_UDID" org.minichat.sdk.example
 ```
 
-Tap **Open Chat** with the default endpoint. Once the socket handshakes, the screen shows **Connected** and **No messages yet**. Send `Hello` and look for a right-aligned outgoing bubble marked **Sent** and one left-aligned echo. The iOS 15 command-line override applies to this Xcode 27.2 simulator build. The checked-in deployment target is iOS 12.
+Select the booted simulator in Device Hub and tap **Open Chat** with the default endpoint. Once the socket handshakes, the screen shows **Connected** and **No messages yet**. Send `Hello` and look for a right-aligned outgoing bubble marked **Sent** and one left-aligned echo. The iOS 15 command-line override applies to this Xcode 27.2 simulator build. The checked-in deployment target is iOS 12. [Apple Device Hub guide](https://developer.apple.com/documentation/xcode/managing-your-simulated-and-physical-devices-in-device-hub)
 
 ### Three- to five-minute demo after setup
 
@@ -124,7 +124,7 @@ xcodebuild -project Example/MiniChatExample.xcodeproj -scheme MiniChatExample \
   IPHONEOS_DEPLOYMENT_TARGET=12.0 CODE_SIGNING_ALLOWED=NO build
 ```
 
-### Evidence through T23 and the T24 command replay
+### Verification evidence
 
 | Check | Status | Evidence |
 | --- | --- | --- |
@@ -141,7 +141,25 @@ xcodebuild -project Example/MiniChatExample.xcodeproj -scheme MiniChatExample \
 | MT-08 | Pass on candidate | Cancelled and completed back gestures, modal dismissal, independent reopen, and foreground resend with the same ID. [T23 evidence](docs/compatibility.md#t23--uikit-session-lifecycle-2026-12-01-wib) |
 | MT-09 | Partial | Light and dark, largest Dynamic Type, and automated accessibility checks passed. Audible VoiceOver on a physical device remains untested. [T22 evidence](docs/compatibility.md#t22--accessibility-and-appearance-2026-12-01-wib) |
 | iOS 12 build and link | Blocked | Xcode 27.2 refused deployment target 12.0 before compiling. T05 remains open. |
-| MT-10 clean-clone sign-off | Pending | T25 repeats the reviewer commands and records the toolchain and results from a separate clone. |
+| MT-10 clean-clone sign-off | Partial | The simulator replay and repository checks are recorded below. The iOS 12 build and link gate still blocks sign-off. |
 | MT-11 iOS 12 runtime | Not run | No iOS 12 device was available. |
 
-For the clean-clone record, capture `git rev-parse HEAD`, `xcodebuild -version`, the simulator model and runtime, the Starscream revision, and the outcome of each command and demo step. Record build and link results separately from device runtime results. [PRD](docs/PRD.md) · [Compatibility log](docs/compatibility.md) · [Milestone checklist](tasks/todo.md)
+### T25 clean-clone replay
+
+On 2026-12-01 WIB, the public `docs/m12-reviewer-guide` branch cloned without a credential helper at commit `0ff2ea312e602bf5b5d928bfffa31dd5fff4ee4e`. The replay used macOS 27.2.1 (26B131), Xcode 27.2 (27B52), and Apple Swift 6.4.2. The example uses the `MiniChatExample` shared scheme. The `MiniChatSDK` scheme ran 46 tests with zero failures on iPhone 17e Simulator, iOS 27.2.
+
+The regular simulator build, `npm ci`, SwiftFormat 0.64.7, and SwiftLint 0.65.1 strict passed. The disposable worktree resolved Starscream 4.0.8 at `c6bfd1af48efcc9a9ad203665db12375ba6b145a` and built, installed, and launched the example on iPhone 18 Pro Simulator, iOS 27.2. The original clone stayed clean. The Node lockfile and shared scheme are tracked. Build caches, IDE user state, Node dependencies, and common credential file patterns are ignored. The candidate SwiftPM resolution is generated in the disposable worktree.
+
+The UI replay drove the installed `org.minichat.sdk.example` app from the shared scheme. It used the checked-in echo server via `npm start` and stopped it with SIGINT, the signal sent by Control-C. A short message echoed, a double tap sent one multiline draft, and offline `A`, `B`, `C` echoed in order after automatic recovery. After the next outage exhausted the retry budget, `D` and `E` appeared as **Failed** and echoed in order after manual Retry.
+
+The generic device build with the candidate and `IPHONEOS_DEPLOYMENT_TARGET=12.0` failed before compilation because Xcode 27.2 accepts targets starting at iOS 15. A local Sonoma/Xcode 15.4 VM download was in progress during verification. The connected physical iPhone ran iOS 27.2.1. **iOS 12 build and link remain blocked. iOS 12 runtime was not tested.**
+
+| P0 acceptance group | Review outcome |
+| --- | --- |
+| GIT-01–02, DOC-01–02 | Public clone, incremental history, shared scheme, server lockfile, and reviewer instructions checked. |
+| PKG-01–03, API-01–03 | Manifest, package consumer, and configuration tests passed. PKG-03 remains open for iOS 12 build and link. |
+| UI-01–09 | Simulator and candidate evidence is listed above. Audible VoiceOver and the iOS 12 light fallback remain open on devices. |
+| NET-01–06, QUE-01–05, EX-01–03 | Deterministic regressions and live candidate evidence cover connection, recovery, FIFO, and demo flows. The regular manifest still awaits T05 before enabling the live transport. |
+| TST-01–03, ARC-01–03, QLT-01–03 | XCTest, lifecycle and ownership review, and quality checks are documented. The recorded Ponytail revision is in the compatibility log. |
+
+For future replays, record the commit, toolchain, simulator or device, resolved dependency revision, and outcomes of the verification commands and demo steps. Record build and link results separately from device runtime results. [PRD](docs/PRD.md) · [Compatibility log](docs/compatibility.md) · [P0 evidence map](tasks/plan.md#peta-bukti-p0) · [Milestone checklist](tasks/todo.md)
