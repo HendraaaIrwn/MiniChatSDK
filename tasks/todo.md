@@ -90,16 +90,17 @@ Uji Starscream `4.0.8` sebagai kandidat pertama melalui consumer. Evaluasi satu 
 
 Siapkan jalur pengujian iOS dan konfigurasi minimal SwiftLint serta Nick Lockwood SwiftFormat.
 
-- [ ] XCTest target dijalankan oleh package scheme atau shared example scheme di simulator. Perintah dan tool version aktual tercatat (`TST-03`).
-- [ ] `.swiftlint.yml` dan `.swiftformat` mencakup source milik proyek, mengecualikan hasil build/vendor, dan memakai default dengan penyesuaian sempit bila diperlukan (`QLT-02`).
-- [ ] Verifikasi test command di simulator, format check, strict lint, dan build consumer. Catat versi kedua tool dan perbedaan environment bila tool kualitas berjalan di host terpisah.
+- [x] XCTest target dijalankan oleh package scheme atau shared example scheme di simulator. Perintah dan tool version aktual tercatat (`TST-03`).
+- [x] `.swiftlint.yml` dan `.swiftformat` mencakup source milik proyek, mengecualikan hasil build/vendor, dan memakai default dengan penyesuaian sempit bila diperlukan (`QLT-02`).
+- [x] Verifikasi test command di simulator, format check, strict lint, dan build consumer. Catat versi kedua tool dan perbedaan environment bila tool kualitas berjalan di host terpisah.
 
 **Dependensi** T05. **File** `.swiftlint.yml`, `.swiftformat`, `Package.swift`, shared scheme bila dibutuhkan, satu tes smoke/harness. **Ukuran** M, hingga 5 file.
 
 ### Checkpoint 2 — Gate kompatibilitas
 
 - [x] T05 lulus dengan bukti build/link target iOS 12 dan echo nyata. Runtime iOS 12 tercatat sebagai belum diuji.
-- [ ] XCTest scheme, build consumer, format check, dan strict lint dapat dijalankan. Gate ditinjau sebelum fase fitur.
+- [x] XCTest scheme, build consumer, format check, dan strict lint dapat dijalankan.
+- [ ] Gate ditinjau sebelum fase fitur. Bukti build iOS 12 diperoleh setelah pengerjaan fitur dimulai.
 
 ## Fase 3 · Koneksi awal
 
@@ -107,9 +108,10 @@ Siapkan jalur pengujian iOS dan konfigurasi minimal SwiftLint serta Nick Lockwoo
 
 Buat dua metode throwing main-thread pada `MiniChat` dan endpoint screen minimal yang memanggilnya.
 
-- [ ] `configure(url:)` menyimpan URL absolut `ws`/`wss` tanpa side effect jaringan. URL tanpa host, fragment, kredensial, port invalid yang terdeteksi, atau input salah ditolak dan konfigurasi valid sebelumnya dipertahankan (`API-01–02`).
-- [ ] Factory sebelum configure melempar error recoverable. Tiap controller mendapat snapshot konfigurasi sendiri. Example menyediakan URL default yang dapat diedit, Open Chat, dan alert host (`API-01–03`, `EX-01`).
-- [ ] Verifikasi UT-11 di main thread pada simulator, build consumer, serta push/present dan alert invalid URL dari host. Ulangi verifikasi kemandirian graph setelah wiring sesi nyata.
+- [x] `configure(url:)` menyimpan URL absolut `ws`/`wss` tanpa side effect jaringan. URL tanpa host, fragment, kredensial, port invalid yang terdeteksi, atau input salah ditolak dan konfigurasi valid sebelumnya dipertahankan (`API-01–02`).
+- [x] Factory sebelum configure melempar error recoverable. Tiap controller mendapat snapshot konfigurasi sendiri. Example menyediakan URL default yang dapat diedit, Open Chat, dan alert host (`API-01–03`, `EX-01`).
+- [x] Verifikasi UT-11 di main thread pada simulator, build consumer, serta push/present dan alert invalid URL dari host. [Bukti UT-11 dan alur host](../docs/compatibility.md#t07--public-configuration-2026-12-01-wib).
+- [x] Verifikasi ulang graph per controller pada build kandidat Starscream saat T18.
 
 **Dependensi** T06. **File** `Sources/MiniChatSDK/MiniChat.swift`, `Chat/ChatViewController.swift`, `Example/MiniChatExample/EndpointViewController.swift`, `Tests/MiniChatSDKTests/MiniChatTests.swift`. **Ukuran** M, 4 file.
 
@@ -117,9 +119,11 @@ Buat dua metode throwing main-thread pada `MiniChat` dan endpoint screen minimal
 
 Isolasi hasil spike di balik kontrak transport injectable. Gunakan ulang server dan kode transport yang terbukti pada M1.
 
-- [ ] Factory membuat socket baru per attempt. Adapter memetakan handshake, teks, binary/invalid, error dan close ke event internal. Saran reconnect vendor tetap melewati kebijakan manager (`NET-01`, `ARC-01–02`).
-- [ ] Pertahankan TLS trust default, I/O asynchronous, dan log tanpa isi pesan atau credentials. SDK tidak mengubah ATS host.
-- [ ] Verifikasi build consumer dan smoke real handshake/write/echo/close pada server T04. Periksa default trust dengan review adapter serta cek kegagalan sertifikat tak tepercaya pada endpoint uji terkontrol bila diperlukan untuk bukti.
+- [x] Adapter memiliki satu socket per instans dan dapat dibuat melalui kontrak factory. Wiring per attempt masuk T09. Adapter memetakan handshake, teks, binary/invalid, error dan close ke event internal. Saran reconnect vendor tetap melewati kebijakan manager (`NET-01`, `ARC-01–02`).
+- [x] Pertahankan TLS trust default, I/O asynchronous, dan log tanpa isi pesan atau credentials. SDK tidak mengubah ATS host.
+- [x] Verifikasi build consumer dan smoke real handshake/write/echo/close pada server T04. Periksa default trust dengan review adapter serta cek kegagalan sertifikat tak tepercaya pada endpoint uji terkontrol bila diperlukan untuk bukti.
+
+- [x] Manifest reguler mengaktifkan adapter Starscream 4.0.8. Build/link target iOS 12 lulus pada Xcode 15.4. [Bukti gate](../docs/ios12-build-evidence.md)
 
 **Dependensi** T05, T06. **File** `Networking/WebSocketTransport.swift`, `Networking/StarscreamTransport.swift` atau adapter dependency yang lulus gate. **Ukuran** S, 2 file.
 
@@ -127,16 +131,16 @@ Isolasi hasil spike di balik kontrak transport injectable. Gunakan ulang server 
 
 Tambahkan state awal serta deadline connect dan test seams untuk menguji koneksi tanpa server.
 
-- [ ] `ConnectionManager` mengelola `idle → connecting → connected` pada konteks serial. Hanya satu socket aktif. Deadline 10 detik terdaftar sebelum `connect`; handshake valid membatalkannya (`NET-01`, `NET-04`).
-- [ ] Callback transport memeriksa generation dan expected state. Stop menginvalidasi timer/generation sebelum menutup socket. Fake scheduler dapat memicu callback batal, dan mock transport merekam connect/send/close serta callback reentrant (`NET-05`, `ARC-02–03`).
-- [ ] Verifikasi build dan XCTest untuk handshake terlambat, timeout connect, duplicate handshake dan stop. Tegaskan transisi state serta jumlah side effect transport; UT-03 lengkap pada T10.
+- [x] `ConnectionManager` mengelola `idle → connecting → connected` pada konteks serial. Hanya satu socket aktif. Deadline 10 detik terdaftar sebelum `connect`; handshake valid membatalkannya (`NET-01`, `NET-04`).
+- [x] Callback transport memeriksa generation dan expected state. Stop menginvalidasi timer/generation sebelum menutup socket. Fake scheduler dapat memicu callback batal, dan mock transport merekam connect/send/close serta callback reentrant (`NET-05`, `ARC-02–03`).
+- [x] Verifikasi build dan XCTest untuk handshake terlambat, timeout connect, duplicate handshake dan stop. Tegaskan transisi state serta jumlah side effect transport; UT-03 lengkap pada T10.
 
 **Dependensi** T08. **File** `Networking/ConnectionManager.swift`, `Networking/Scheduler.swift`, `ConnectionManagerTests.swift`, `TestDoubles/FakeScheduler.swift`, `TestDoubles/MockTransport.swift`. **Ukuran** M, 5 file.
 
 ### Checkpoint 3 — Koneksi awal
 
-- [ ] UT-11 dan tes handshake/deadline lulus. Build consumer bersih dan WebSocket nyata masih echo.
-- [ ] Review batas public API, default TLS, dan ownership socket sebelum melanjutkan.
+- [x] UT-11 dan tes handshake/deadline lulus. Build consumer bersih dan WebSocket nyata masih echo.
+- [x] Review batas public API, default TLS, dan ownership socket sebelum melanjutkan.
 
 ## Fase 4 · Pengiriman FIFO
 
@@ -144,9 +148,9 @@ Tambahkan state awal serta deadline connect dan test seams untuk menguji koneksi
 
 Lengkapi state machine koneksi dari failure aktif hingga reconnect atau exhaustion dengan virtual time.
 
-- [ ] Hanya satu retry terjadwal; jalankan setelah 1/2/4/8/16 detik, hitung saat attempt mulai, dan masuk failed setelah lima retry tanpa recovery. `error` + `closed` generasi sama dihitung sekali (`NET-02`, `NET-05`).
-- [ ] Reconnect timer memeriksa token, expected state dan attempt/epoch. Handshake menghasilkan `connected` tanpa reset counter. Event yang stale atau di state salah tidak memicu koneksi paralel.
-- [ ] Verifikasi build dan UT-01/03: seluruh penundaan, transisi, jumlah attempt, dan tiadanya timer sesudah failed.
+- [x] Hanya satu retry terjadwal; jalankan setelah 1/2/4/8/16 detik, hitung saat attempt mulai, dan masuk failed setelah lima retry tanpa recovery. `error` + `closed` generasi sama dihitung sekali (`NET-02`, `NET-05`).
+- [x] Reconnect timer memeriksa token, expected state dan attempt/epoch. Handshake menghasilkan `connected` tanpa reset counter. Event yang stale atau di state salah tidak memicu koneksi paralel.
+- [x] Verifikasi build dan UT-01/03: seluruh penundaan, transisi, jumlah attempt, dan tiadanya timer sesudah failed.
 
 **Dependensi** T09. **File** `Networking/ConnectionManager.swift`, `Models/ConnectionState.swift`, `ConnectionManagerTests.swift`. **Ukuran** M, 3 file.
 
@@ -154,9 +158,9 @@ Lengkapi state machine koneksi dari failure aktif hingga reconnect atau exhausti
 
 Tambahkan store kanonis per sesi dan kontrak envelope `{id,text}` untuk pengiriman teks.
 
-- [ ] Validasi blank, 2.000 Swift Characters, 16 KiB UTF-8, encoding/frame keluar 64 KiB dan cap 100 pending termasuk in-flight/failed. Input yang ditolak mempertahankan isi dan urutan antrean (`QUE-05`).
-- [ ] Simpan teks valid apa adanya. Setiap send yang disengaja punya UUID sendiri. Batas frame masuk diperiksa sebelum decode.
-- [ ] Verifikasi build dan tes store/codec untuk nilai batas, emoji dan Unicode, queue penuh, serta teks identik yang disengaja. Bagian draft/rapid tap UT-10 dirampungkan pada T17.
+- [x] Validasi blank, 2.000 Swift Characters, 16 KiB UTF-8, encoding/frame keluar 64 KiB dan cap 100 pending termasuk in-flight/failed. Input yang ditolak mempertahankan isi dan urutan antrean (`QUE-05`).
+- [x] Simpan teks valid apa adanya. Setiap send yang disengaja punya UUID sendiri. Batas frame masuk diperiksa sebelum decode.
+- [x] Verifikasi build dan tes store/codec untuk nilai batas, emoji dan Unicode, queue penuh, serta teks identik yang disengaja. Bagian draft/rapid tap UT-10 dirampungkan pada T17.
 
 **Dependensi** T06. **File** `Models/ChatMessage.swift`, `Models/EchoEnvelope.swift`, `Storage/MessageStore.swift`, `MessageStoreTests.swift`. **Ukuran** M, 4 file.
 
@@ -164,16 +168,16 @@ Tambahkan store kanonis per sesi dan kontrak envelope `{id,text}` untuk pengirim
 
 Hubungkan store dan manager supaya pengiriman online maupun offline masuk antrean sebelum transport write.
 
-- [ ] A/B/C offline tidak menulis ke socket. Sesudah handshake, manager hanya mengirim satu head. Echo dengan UUID dan teks cocok pada generation aktif menandai sent, melepas head, dan menambahkan satu incoming record dengan UUID UI tersendiri yang berkorelasi ke outgoing sebelum drain berikutnya (`QUE-01–02`).
-- [ ] Abaikan duplicate dan stale echo. Malformed, binary, oversized, foreign ID atau teks tidak cocok tidak mengubah head atau menambah bubble. Laporkan invalid frame secara nonfatal bila berguna (`QUE-03`).
-- [ ] Verifikasi build, UT-02 dan UT-09 dengan A/B/C, event invalid/current/stale, echo duplikat, dan satu snapshot konsisten per perubahan store.
+- [x] A/B/C offline tidak menulis ke socket. Sesudah handshake, manager hanya mengirim satu head. Echo dengan UUID dan teks cocok pada generation aktif menandai sent, melepas head, dan menambahkan satu incoming record dengan UUID UI tersendiri yang berkorelasi ke outgoing sebelum drain berikutnya (`QUE-01–02`).
+- [x] Abaikan duplicate dan stale echo. Malformed, binary, oversized, foreign ID atau teks tidak cocok tidak mengubah head atau menambah bubble. Laporkan invalid frame secara nonfatal bila berguna (`QUE-03`).
+- [x] Verifikasi build, UT-02 dan UT-09 dengan A/B/C, event invalid/current/stale, echo duplikat, dan satu snapshot konsisten per perubahan store.
 
-**Dependensi** T10, T11. **File** `Networking/ConnectionManager.swift`, `Storage/MessageStore.swift`, `ConnectionManagerDeliveryTests.swift`, `TestDoubles/MockTransport.swift`. **Ukuran** M, 4 file.
+**Dependensi** T10, T11. **File** `Networking/ConnectionManager.swift`, `Storage/MessageStore.swift`, `ConnectionManagerDeliveryTests.swift`, `ConnectionManagerTests.swift`, `TestDoubles/MockTransport.swift`. **Ukuran** M, 5 file.
 
 ### Checkpoint 4 — Pengiriman FIFO
 
-- [ ] UT-01–03 lulus, dengan core tests bebas jaringan. Invalid frame dan duplicate echo tidak mengubah queue.
-- [ ] Build consumer lulus. Review store kanonis, drain owner, dan single in-flight sebelum pengerjaan timeout/recovery.
+- [x] UT-01–03 lulus, dengan core tests bebas jaringan. Invalid frame dan duplicate echo tidak mengubah queue.
+- [x] Build consumer lulus. Review store kanonis, drain owner, dan single in-flight sebelum pengerjaan timeout/recovery.
 
 ## Fase 5 · Pemulihan pengiriman
 
@@ -181,36 +185,36 @@ Hubungkan store dan manager supaya pengiriman online maupun offline masuk antrea
 
 Tambahkan deadline echo 10 detik yang mencakup write macet dan pertahankan identitas head saat koneksi gagal.
 
-- [ ] Set in-flight dan token deadline sebelum handoff write. Callback ACK timer memeriksa token, generation, expected state dan ID; echo boleh tiba sebelum completion dan mengonfirmasi sekali (`NET-04–05`).
-- [ ] Disconnect, write failure atau deadline mengembalikan head ke queued dengan UUID lama dan memicu satu recovery. Write completion, echo terlambat dan timer yang dibatalkan tidak mengonfirmasi atau memindahkan head (`QUE-03`).
-- [ ] Verifikasi build dan UT-04/08 dengan synchronous/reentrant echo, hung write, missing echo, timeout, early echo dan late completion/ACK. Cek head lama dikirim kembali lebih dahulu.
+- [x] Set in-flight dan token deadline sebelum handoff write. Callback ACK timer memeriksa token, generation, expected state dan ID; echo boleh tiba sebelum completion dan mengonfirmasi sekali (`NET-04–05`).
+- [x] Disconnect, write failure atau deadline mengembalikan head ke queued dengan UUID lama dan memicu satu recovery. Write completion, echo terlambat dan timer yang dibatalkan tidak mengonfirmasi atau memindahkan head (`QUE-03`).
+- [x] Verifikasi build dan UT-04/08 dengan synchronous/reentrant echo, hung write, missing echo, timeout, early echo dan late completion/ACK. Cek head lama dikirim kembali lebih dahulu.
 
-**Dependensi** T12. **File** `Networking/ConnectionManager.swift`, `Storage/MessageStore.swift`, `ConnectionManagerDeliveryTests.swift`, `TestDoubles/MockTransport.swift`. **Ukuran** M, 4 file.
+**Dependensi** T12. **File** `Networking/ConnectionManager.swift`, `Networking/WebSocketTransport.swift`, `Networking/StarscreamTransport.swift`, `ConnectionManagerDeliveryTests.swift`, `TestDoubles/MockTransport.swift`. **Ukuran** M, 5 file.
 
 ### T14 — Pulihkan queue setelah retry habis
 
 Sambungkan exhaustion dan manual Retry ke delivery status tanpa mengubah ID dan urutan.
 
-- [ ] Exhaustion menandai semua pending failed. Send valid berikutnya masuk failed jika ada slot. Send dalam failed tidak mengatur ulang budget atau memulai socket (`QUE-04`).
-- [ ] Manual Retry dari failed mengembalikan pending ke queued dalam urutan semula, mengatur counter ke nol dan memulai satu attempt langsung. Retry ganda saat connecting/reconnecting/connected diabaikan (`NET-03`, `NET-05`).
-- [ ] Verifikasi build, UT-06 dan bagian duplicate Retry UT-07. Amati status queue dan jumlah socket sebelum serta sesudah Retry.
+- [x] Exhaustion menandai semua pending failed. Send valid berikutnya masuk failed jika ada slot. Send dalam failed tidak mengatur ulang budget atau memulai socket (`QUE-04`).
+- [x] Manual Retry dari failed mengembalikan pending ke queued dalam urutan semula, mengatur counter ke nol dan memulai satu attempt langsung. Retry ganda saat connecting/reconnecting/connected diabaikan (`NET-03`, `NET-05`).
+- [x] Verifikasi build, UT-06 dan bagian duplicate Retry UT-07. Amati status queue dan jumlah socket sebelum serta sesudah Retry.
 
-**Dependensi** T13. **File** `Networking/ConnectionManager.swift`, `Storage/MessageStore.swift`, `ConnectionManagerDeliveryTests.swift`. **Ukuran** M, 3 file.
+**Dependensi** T13. **File** `Networking/ConnectionManager.swift`, `Storage/MessageStore.swift`, `ConnectionManagerManualRetryTests.swift`, `MessageStoreTests.swift`. **Ukuran** M, 4 file.
 
 ### T15 — Buktikan kesehatan generation
 
 Gunakan matching echo atau idle stabil untuk memulihkan budget dan memberi health proof pada generation yang sedang aktif.
 
-- [ ] Matching echo langsung reset counter dan membuktikan health. Jika connected dengan queue dan in-flight kosong, idle penuh 10 detik dapat melakukan hal yang sama. Handshake saja tidak mengubah keduanya (`NET-03`).
-- [ ] Enqueue atau drain menginvalidasi stability window sebelum efek transport; saat kembali idle, mulai timer 10 detik baru. Timer lama pada generation yang sama, duplicate handshake, disconnect, dan replacement tidak dapat mengubah state/timer aktif (`NET-05`).
-- [ ] Verifikasi build dan UT-05/07 dengan fake scheduler yang memicu timer lama saat timer pengganti aktif, serta skenario immediate flapping dan no-echo hingga exhausted.
+- [x] Matching echo langsung reset counter dan membuktikan health. Jika connected dengan queue dan in-flight kosong, idle penuh 10 detik dapat melakukan hal yang sama. Handshake saja tidak mengubah keduanya (`NET-03`).
+- [x] Enqueue atau drain menginvalidasi stability window sebelum efek transport; saat kembali idle, mulai timer 10 detik baru. Timer lama pada generation yang sama, duplicate handshake, disconnect, dan replacement tidak dapat mengubah state/timer aktif (`NET-05`).
+- [x] Verifikasi build dan UT-05/07 dengan fake scheduler yang memicu timer lama saat timer pengganti aktif, serta skenario immediate flapping dan no-echo hingga exhausted.
 
-**Dependensi** T14. **File** `Networking/ConnectionManager.swift`, `ConnectionManagerRecoveryTests.swift`, `TestDoubles/FakeScheduler.swift` bila perlu. **Ukuran** M, hingga 3 file.
+**Dependensi** T14. **File** `Networking/ConnectionManager.swift`, `Storage/MessageStore.swift`, `ConnectionManagerRecoveryTests.swift`, `ConnectionManagerTests.swift`. **Ukuran** M, 4 file.
 
 ### Checkpoint 5 — Pemulihan pengiriman
 
-- [ ] UT-04/05/06/08 dan kasus duplicate Retry/handshake UT-07 lulus. Loop no-echo berhenti setelah budget habis.
-- [ ] Build consumer lulus. Review invalidasi token sebelum cancel, generation sebelum close, dan satu owner untuk drain.
+- [x] UT-04/05/06/08 dan kasus duplicate Retry/handshake UT-07 lulus. Loop no-echo berhenti setelah budget habis.
+- [x] Build consumer lulus. Review invalidasi token sebelum cancel, generation sebelum close, dan satu owner untuk drain.
 
 ## Fase 6 · Sesi dan tampilan pesan
 
@@ -218,36 +222,36 @@ Gunakan matching echo atau idle stabil untuk memulihkan budget dan memberi healt
 
 Implementasikan kebijakan lifecycle di manager sebelum menghubungkannya dengan notifikasi aplikasi dan navigasi UIKit.
 
-- [ ] Saat suspend, simpan alasan dan proof sebelum invalidasi transport/timer, pertahankan counter dan requeue head. Foreground mengonsumsi alasan sekali. Generation proven healthy mendapat satu attempt langsung tanpa reset; successor mulai unproven (`NET-06`).
-- [ ] Generation unproven atau connecting memakai retry berikutnya. Backoff yang belum mulai dijadwalkan ulang dengan delay penuh dan nomor yang sama. Failed tetap failed; fresh atau terminated tidak mulai akibat foreground. Notifikasi duplikat atau tak berurutan menjaga budget dan satu socket.
-- [ ] Verifikasi build, UT-12 dan bagian stop/nonterminal UT-07. Simulasikan retry #5 terputus saat connecting maupun sesudah handshake sebelum proof; queue/ID tetap, status failed, tanpa socket keenam. Uji healthy resume lalu suspend lagi sebelum successor mendapat proof.
+- [x] Saat suspend, simpan alasan dan proof sebelum invalidasi transport/timer, pertahankan counter dan requeue head. Foreground mengonsumsi alasan sekali. Generation proven healthy mendapat satu attempt langsung tanpa reset; successor mulai unproven (`NET-06`).
+- [x] Generation unproven atau connecting memakai retry berikutnya. Backoff yang belum mulai dijadwalkan ulang dengan delay penuh dan nomor yang sama. Failed tetap failed; fresh atau terminated tidak mulai akibat foreground. Notifikasi duplikat atau tak berurutan menjaga budget dan satu socket.
+- [x] Verifikasi build, UT-12 dan bagian stop/nonterminal UT-07. Simulasikan retry #5 terputus saat connecting maupun sesudah handshake sebelum proof; queue/ID tetap, status failed, tanpa socket keenam. Uji healthy resume lalu suspend lagi sebelum successor mendapat proof.
 
-**Dependensi** T15. **File** `Networking/ConnectionManager.swift`, `ConnectionManagerLifecycleTests.swift`, `TestDoubles/FakeScheduler.swift` bila perlu. **Ukuran** M, hingga 3 file.
+**Dependensi** T15. **File** `Networking/ConnectionManager.swift`, `ConnectionManagerLifecycleTests.swift`. **Ukuran** S, 2 file.
 
 ### T17 — Terbitkan snapshot ViewModel
 
 Hubungkan draft dan intents ke store dan manager. Siapkan snapshot immutable untuk dipakai layar chat.
 
-- [ ] ViewModel adalah owner draft dan alasan penolakan. Draft dibersihkan setelah enqueue sukses; rapid tap mengonsumsi satu draft, teks sama yang diketik ulang menjadi UUID baru (`UI-04`, `QUE-05`).
-- [ ] Setelah enqueue berhasil, VM meminta manager drain. UI menerima snapshot koheren untuk history, connection, delivery, validation dan nonfatal error; tanpa canonical store kedua (`ARC-01`, `ARC-03`).
-- [ ] Verifikasi build dan UT-10 untuk rapid tap, penolakan/preservasi draft, enqueue offline/failed dengan kapasitas, dan pengiriman teks identik yang disengaja.
+- [x] ViewModel adalah owner draft dan alasan penolakan. Draft dibersihkan setelah enqueue sukses; rapid tap mengonsumsi satu draft, teks sama yang diketik ulang menjadi UUID baru (`UI-04`, `QUE-05`).
+- [x] Setelah enqueue berhasil, VM meminta manager drain. UI menerima snapshot koheren untuk history, connection, delivery, validation dan nonfatal error; tanpa canonical store kedua (`ARC-01`, `ARC-03`).
+- [x] Verifikasi build dan UT-10 untuk rapid tap, penolakan/preservasi draft, enqueue offline/failed dengan kapasitas, dan pengiriman teks identik yang disengaja.
 
-**Dependensi** T07, T14. **File** `Chat/ChatViewModel.swift`, `Chat/ChatSnapshot.swift` bila perlu, `MiniChat.swift`, `ChatViewModelTests.swift`. **Ukuran** M, hingga 4 file.
+**Dependensi** T07, T14. **File** `Chat/ChatViewModel.swift`, `Chat/ChatSnapshot.swift`, `Storage/MessageStore.swift`, `ChatViewModelTests.swift`. **Ukuran** M, 4 file.
 
 ### T18 — Render bubble dari riwayat sesi
 
 Tampilkan `UITableView` dari snapshot, lalu sambungkan controller ke graph yang dibuat facade sehingga host membuka sesi nyata.
 
-- [ ] Bubble outgoing kanan dan echo kiri memakai token monokrom PRD; reusable cell self-sizing mendukung emoji, multiline, kata tak terputus dan teks panjang. Status hanya tampil di outgoing dan direset saat reuse (`UI-01–02`).
-- [ ] Awal kemunculan memulai sesi sekali, daftar yang sudah berisi pesan mulai di bawah, dan SDK memakai navigation chrome milik host (`UI-07`).
-- [ ] Verifikasi build dan tes terkait. Pada example, render snapshot berisi short/multiline/emoji/long words dan cukup banyak row untuk cek reuse; uji real echo melalui composer mulai T19.
+- [x] Bubble outgoing kanan dan echo kiri memakai token monokrom PRD; reusable cell self-sizing mendukung emoji, multiline, kata tak terputus dan teks panjang. Status hanya tampil di outgoing dan direset saat reuse (`UI-01–02`).
+- [x] Awal kemunculan memulai sesi sekali, daftar yang sudah berisi pesan mulai di bawah, dan SDK memakai navigation chrome milik host (`UI-07`).
+- [x] Verifikasi build dan tes terkait. Pada example, render snapshot berisi short/multiline/emoji/long words dan cukup banyak row untuk cek reuse; uji real echo melalui composer mulai T19.
 
-**Dependensi** T16, T17. **File** `Chat/ChatViewController.swift`, `Chat/MessageCell.swift`, `Chat/ChatStyle.swift`, `MiniChat.swift`. **Ukuran** M, 4 file.
+**Dependensi** T16, T17. **File** `Chat/ChatViewController.swift`, `Chat/MessageCell.swift`, `Chat/ChatStyle.swift`, `MiniChat.swift`. **Ukuran** M, 4 file implementasi, dengan tes presentasi dan sesi.
 
 ### Checkpoint 6 — Sesi dan tampilan pesan
 
-- [ ] UT-10 dan UT-12 lulus; build consumer lulus; arah/tinggi bubble dan reuse telah diperiksa.
-- [ ] Review graph per controller dan snapshot sebelum pengerjaan composer serta scroll.
+- [x] UT-10 dan UT-12 lulus; build consumer lulus; arah/tinggi bubble dan reuse telah diperiksa.
+- [x] Review graph per controller dan snapshot sebelum pengerjaan composer serta scroll.
 
 ## Fase 7 · Alur chat lengkap
 
@@ -255,9 +259,9 @@ Tampilkan `UITableView` dari snapshot, lalu sambungkan controller ke graph yang 
 
 Tambahkan composer pill dan ikat aksi Send ke draft ViewModel sehingga example bisa mendemokan round-trip WebSocket.
 
-- [ ] Placeholder, teks multiline/internal scroll, dan Send berfungsi. Draft invalid atau queue penuh menampilkan alasan inline dan mempertahankan draft; Send valid tetap bisa enqueue ketika offline/failed selama ada slot (`UI-04`, `UI-07`).
-- [ ] Bubble keluar yang baru dimasukkan ke antrean membawa tampilan ke bawah; matching echo menambah bubble kiri. Composer tetap tersedia pada seluruh state.
-- [ ] Verifikasi build, jalankan UT-10 dan demo MT-02/07 melalui consumer untuk pesan nyata, rapid tap dan input invalid/overlimit/full.
+- [x] Placeholder, teks multiline/internal scroll, dan Send berfungsi. Draft invalid atau queue penuh menampilkan alasan inline dan mempertahankan draft. Send valid tetap bisa enqueue ketika offline/failed selama ada slot (`UI-04`, `UI-07`).
+- [x] Bubble keluar yang baru dimasukkan ke antrean membawa tampilan ke bawah. Matching echo menambah bubble kiri. Composer tetap tersedia pada seluruh state.
+- [x] Verifikasi build dan UT-10 lulus. Consumer dengan Starscream kandidat mendemokan MT-02/07 untuk round-trip, rapid tap, offline, dan input invalid/overlimit/full.
 
 **Dependensi** T18. **File** `Chat/ChatInputBar.swift`, `Chat/ChatViewController.swift`, `Chat/ChatStyle.swift`. **Ukuran** M, 3 file.
 
@@ -265,9 +269,9 @@ Tambahkan composer pill dan ikat aksi Send ke draft ViewModel sehingga example b
 
 Pakai keyboard notifications lintas versi dan terapkan aturan scroll terhadap keyboard, incoming echo dan perubahan status.
 
-- [ ] Composer di safe area bergeser sesuai bottom overlap frame keyboard tanpa hitung inset ganda. List mengikuti tinggi composer; keyboard non-overlap tidak mendorongnya. Dukung rotasi, hide, dismiss-on-drag dan lepas observer saat teardown (`UI-03`).
-- [ ] Ukur posisi sebelum update; incoming/status hanya auto-scroll saat dekat bawah (80 pt baseline). Pertahankan posisi histori saat membaca, termasuk perubahan status dan keyboard. Guard daftar kosong dan scroll setelah layout (`UI-05`).
-- [ ] Verifikasi build serta MT-03/04 di kondisi kosong, bawah dan histori, portrait/landscape, keyboard hide dengan layout kembali, dan hardware/floating bila tersedia. Cek warning Auto Layout.
+- [x] Composer di safe area bergeser sesuai bottom overlap frame keyboard tanpa hitung inset ganda. List mengikuti tinggi composer; keyboard non-overlap tidak mendorongnya. Dukung rotasi, hide, dismiss-on-drag dan lepas observer saat teardown (`UI-03`).
+- [x] Ukur posisi sebelum update; incoming/status hanya auto-scroll saat dekat bawah (80 pt baseline). Pertahankan posisi histori saat membaca, termasuk perubahan status dan keyboard. Guard daftar kosong dan scroll setelah layout (`UI-05`).
+- [x] Build dan MT-03/04 lulus di simulator untuk kondisi kosong, bawah dan histori, portrait/landscape, dismiss-on-drag, serta keyboard floating di iPad. Tidak ada warning constraint. Keyboard fisik belum diuji.
 
 **Dependensi** T19. **File** `Chat/ChatViewController.swift`, `Chat/ChatInputBar.swift` bila perlu. **Ukuran** S, hingga 2 file.
 
@@ -275,16 +279,16 @@ Pakai keyboard notifications lintas versi dan terapkan aturan scroll terhadap ke
 
 Render strip status, empty state, dan nonfatal feedback dari snapshot sesi yang sesungguhnya.
 
-- [ ] Tampilkan Connecting dengan spinner, Connected/empty, bubbles, Reconnecting `(n/5)`, dan Connection lost dengan Retry. Status tidak memblokir composer atau mengganti histori. Inline invalid-frame ringkas dan tidak spam (`UI-06–07`).
-- [ ] Retry hanya aktif pada failed, tidak dapat ditap berulang saat pemulihan, dan melanjutkan antrean lama (`EX-03`, `QUE-04`).
-- [ ] Verifikasi build, UT-06/07 terkait dan MT-01/05/06 melalui example. Stop server, enqueue A/B/C, restart sebelum cap dan cek FIFO; ulang dengan exhaustion, restart, dan manual Retry.
+- [x] Tampilkan Connecting dengan spinner, Connected/empty, bubbles, Reconnecting `(n/5)`, dan Connection lost dengan Retry. Status tidak memblokir composer atau mengganti histori. Inline invalid-frame ringkas dan tidak spam (`UI-06–07`).
+- [x] Retry hanya aktif pada failed, tidak dapat ditap berulang saat pemulihan, dan melanjutkan antrean lama (`EX-03`, `QUE-04`).
+- [x] Build dan UT-06/07 lulus. MT-01/05/06 diuji melalui example dengan Starscream kandidat. Pesan A/B/C terkirim FIFO setelah pemulihan otomatis dan setelah lima percobaan habis lalu Retry manual.
 
 **Dependensi** T19, T14. **File** `Chat/ChatViewController.swift`, `Chat/ChatViewModel.swift`, `Chat/ChatStyle.swift`. **Ukuran** M, 3 file.
 
 ### Checkpoint 7 — Alur chat lengkap
 
-- [ ] Clean simulator build. MT-01–07 menggambarkan happy path, keyboard/scroll, recovery otomatis, manual Retry dan invalid input, dengan hasil aktual.
-- [ ] Review example sebagai consumer package dan status dari sesi nyata.
+- [x] Clean simulator build dan demo WebSocket dengan manifest reguler lulus. Bukti MT-01–07 mencakup keyboard/scroll, recovery otomatis, manual Retry, dan input invalid.
+- [x] Example memakai produk Swift Package dan menampilkan status dari sesi WebSocket nyata.
 
 ## Fase 8 · Kesiapan perangkat
 
@@ -292,9 +296,9 @@ Render strip status, empty state, dan nonfatal feedback dari snapshot sesi yang 
 
 Lengkapi aksesibilitas dan tampilan adaptif dengan token yang sama pada semua komponen chat.
 
-- [ ] Dynamic Type tidak memotong pesan/composer pada ukuran besar; VoiceOver menyampaikan arah/konten/delivery dan memberi label input, Send, Retry serta status. Target sentuh minimum 44×44 pt dan state punya label teks (`UI-08`).
-- [ ] Terapkan light/dark pada iOS 13+ dan fallback light pada iOS 12, refresh warna `CGColor` border saat trait berubah, dan jaga kontras teks normal ≥4,5:1 terhadap surface (`UI-09`).
-- [ ] Verifikasi build dan MT-09 untuk light/dark, Dynamic Type besar, VoiceOver, compact/larger display, portrait dan landscape; catat hasil fallback iOS 12 sesuai bukti build atau perangkat.
+- [x] Dynamic Type menyesuaikan ukuran bubble dan composer. Struktur aksesibilitas mengekspos arah, isi dan status pesan, serta label input, Send, Retry dan koneksi. Target Send dan Retry minimal 44×44 pt (`UI-08`).
+- [x] Warna light/dark pada iOS 13+ dan fallback light pada iOS 12 tersedia di kode. Border diperbarui saat trait berubah. Kontras teks normal lulus ambang 4,5:1 (`UI-09`).
+- [x] MT-09 diverifikasi di simulator untuk light/dark dan Dynamic Type, serta dengan VoiceOver aktif pada iPhone 17 iOS 27.2.1. Uji runtime iOS 12 dicatat terpisah sebagai belum dijalankan karena perangkat tidak tersedia.
 
 **Dependensi** T19, T20, T21. **File** `Chat/ChatStyle.swift`, `Chat/MessageCell.swift`, `Chat/ChatInputBar.swift`, `Chat/ChatViewController.swift`. **Ukuran** M, 4 file.
 
@@ -302,16 +306,16 @@ Lengkapi aksesibilitas dan tampilan adaptif dengan token yang sama pada semua ko
 
 Hubungkan manager dengan lifecycle app dan pastikan sesi selesai hanya pada penutupan controller yang telah terjadi.
 
-- [ ] Background/foreground memanggil suspend/resume satu kali untuk sesi aktif. Pop/dismiss yang selesai menghentikan manager, melepas observer/callback dan menutup socket; deinit menjadi fallback (`NET-06`, `ARC-03`).
-- [ ] Overlay dan interactive pop yang dibatalkan mempertahankan histori, queue dan sesi asli. Membuka kembali chat setelah pop permanen membuat sesi baru yang independen.
-- [ ] Verifikasi build, UT-07/12 dan MT-08. Batalkan gesture, selesaikan pop lain ketika reconnecting, buka ulang, lalu pindah background/foreground saat pending. Amati jumlah socket/timer serta queue pada sesi yang tepat.
+- [x] Background/foreground memanggil suspend/resume satu kali untuk sesi aktif. Pop/dismiss yang selesai menghentikan manager, melepas observer/callback dan menutup socket. Deinit menjadi fallback (`NET-06`, `ARC-03`).
+- [x] Overlay dan interactive pop yang dibatalkan mempertahankan histori, queue dan sesi asli. Membuka kembali chat setelah pop permanen membuat sesi baru yang independen.
+- [x] Build dan UT-07/12 lulus. MT-08 lulus melalui example dengan Starscream kandidat. Gesture yang dibatalkan mempertahankan satu socket, pop saat reconnecting menghentikan retry, dan foreground mengirim ulang pesan pending dengan ID yang sama.
 
 **Dependensi** T16, T18, T20, T21. **File** `Chat/ChatViewController.swift`, `Networking/ConnectionManager.swift` bila perlu, `ConnectionManagerLifecycleTests.swift`. **Ukuran** M, hingga 3 file.
 
 ### Checkpoint 8 — Kesiapan perangkat
 
-- [ ] MT-08/09, test suite simulator, format check dan strict lint lulus; status runtime iOS 12 siap dilaporkan sesuai evidence.
-- [ ] Review cleanup observer, weak callback, dan independent session.
+- [x] MT-08/09, test suite simulator, format check dan strict lint lulus. VoiceOver diuji pada iPhone 17 iOS 27.2.1. Runtime iOS 12 belum diuji karena perangkat tidak tersedia.
+- [x] Cleanup observer, weak callback, dan sesi independen ditinjau. Tes lifecycle dan isolasi sesi lulus.
 
 ## Fase 9 · Serah terima
 
@@ -319,9 +323,9 @@ Hubungkan manager dengan lifecycle app dan pastikan sesi selesai hanya pada penu
 
 Buat README reviewer-first dalam bahasa Inggris. Satukan bukti P0 yang telah diperoleh dan jalur demo 3–5 menit.
 
-- [ ] Quick start berisi tool/version aktual, `npm ci`/`npm start`, project/scheme/destination, endpoint dan hasil yang diharapkan, dua metode publik beserta error handling, serta cara mendemokan recovery/FIFO/Retry (`DOC-01`).
-- [ ] Catat MVVM, kompatibilitas/dependency pin, semantics echo, budget/reset dan health proof, in-memory queue, risiko server duplicate/half-open, frame cap yang tersedia di adapter, keterbatasan lifecycle dan perbaikan terurut (`DOC-02`).
-- [ ] Verifikasi panduan terhadap output aktual XCTest UT-01–12, hasil lint/format, MT-01–09, pemisahan compile/runtime dan versi/revisi tools. Siapkan rekap pass/fail/not run agar bisa dilengkapi dari clean clone.
+- [x] Quick start berisi tool/version aktual, `npm ci`/`npm start`, project/scheme/destination, endpoint dan hasil yang diharapkan, dua metode publik beserta error handling, serta cara mendemokan recovery/FIFO/Retry (`DOC-01`).
+- [x] Catat MVVM, kompatibilitas/dependency pin, semantics echo, budget/reset dan health proof, in-memory queue, risiko server duplicate/half-open, frame cap yang tersedia di adapter, keterbatasan lifecycle dan perbaikan terurut (`DOC-02`).
+- [x] Verifikasi panduan terhadap 47 XCTest, hasil lint/format, bukti MT-01–09 dan hasil replay command. README membedakan build/link iOS 12 yang lulus, runtime iOS 12 yang belum diuji, dan verifikasi clean clone pada T25.
 
 **Dependensi** T22, T23. **File** `README.md`. **Ukuran** XS, 1 file.
 
@@ -329,14 +333,14 @@ Buat README reviewer-first dalam bahasa Inggris. Satukan bukti P0 yang telah dip
 
 Jalankan persis jalur reviewer dari clone terpisah dan catat bukti versi akhir sebelum menandai P0 siap.
 
-- [ ] MT-10 membuktikan clean clone resolve, build/link deployment iOS 12, build/simulator test UT-01–12, format, lint dan demo WebSocket/FIFO. Catat toolchain, command, scheme, destination, dan hasil aktual (`PKG-03`, `TST-01–03`, `QLT-03`, `DOC-01`).
-- [ ] Jalankan MT-11 pada perangkat iOS 12 bila tersedia; jika belum ada, catat `runtime not tested` terpisah dari hasil compile. Koreksi instruksi dan ulangi langkah clean clone yang gagal (`DOC-02`).
-- [ ] Verifikasi semua acceptance P0 pada peta bukti, `git log --oneline`, working tree bersih, file ignore, shared scheme dan lockfile, serta akses reviewer pada repo yang ditunjuk (`GIT-01–02`).
+- [x] MT-10 lulus dengan manifest reguler. Clean clone, resolve Starscream, build simulator, 47 XCTest, format/lint, dan demo FIFO otomatis serta Retry manual lulus. Build/link iOS 12 lulus pada Xcode 15.4. Hasil dan toolchain dicatat di README.
+- [x] Perangkat iOS 12 tidak tersedia. MT-11 dicatat sebagai `runtime not tested` terpisah dari hasil build/link. Perintah membuka simulator dikoreksi untuk Device Hub dan diuji ulang (`DOC-02`).
+- [x] Peta acceptance P0 ditinjau dan gap dicatat. Riwayat Git, working tree clone, file ignore, shared scheme, lockfile, dan akses reviewer publik sudah diperiksa (`GIT-01–02`).
 
 **Dependensi** T24. **File** `README.md` untuk hasil akhir atau koreksi command. **Ukuran** XS, 1 file untuk pencatatan; perbaikan P0 yang ditemukan dikerjakan pada tugas pemiliknya lalu diverifikasi ulang.
 
 ### Checkpoint 9 — Siap direview
 
-- [ ] Seluruh acceptance ID P0 punya bukti yang dapat ditelusuri. Tiga XCTest inti dan regresi P0 telah dijalankan, dengan hasil tercatat.
-- [ ] Clean clone, demo real echo/offline/recovery, lint/format dan build target iOS 12 lulus. Runtime iOS 12 dilaporkan sesuai hasil aktual.
-- [ ] README, history, lockfile, dan shared scheme siap dipakai reviewer. Catat gap yang masih menghalangi submission bila ada.
+- [x] Bukti acceptance P0 dapat ditelusuri, termasuk tiga XCTest inti dan regresi P0. Uji runtime iOS 12 yang bersyarat tercatat sebagai belum diuji.
+- [x] Clean clone, demo real echo/offline/recovery, lint/format dan build/link target iOS 12 lulus. Runtime iOS 12 dilaporkan terpisah.
+- [x] README, history, lockfile, dan shared scheme siap dipakai reviewer. Gate yang masih menghalangi submission dicatat di README.

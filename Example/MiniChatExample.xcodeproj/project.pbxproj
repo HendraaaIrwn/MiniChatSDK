@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		09A32FF4C632277AAFB046E5 /* MiniChatSDK in Frameworks */ = {isa = PBXBuildFile; productRef = 47369F826CE478F9BFF3B2CE /* MiniChatSDK */; };
 		DD41464D2187FF9BE3B2B205 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4BE057A08152DFB9B09A8CC /* AppDelegate.swift */; };
+		A78E97CB1872454EBAC8B709 /* EndpointViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C272EB5187A945A8A341A944 /* EndpointViewController.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -16,6 +17,7 @@
 		79719463485DD2D2DD9795D9 /* MiniChatSDK */ = {isa = PBXFileReference; lastKnownFileType = folder; name = MiniChatSDK; path = ..; sourceTree = SOURCE_ROOT; };
 		E58DD70134FDDA18780E23E3 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		F4BE057A08152DFB9B09A8CC /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		C272EB5187A945A8A341A944 /* EndpointViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EndpointViewController.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -50,6 +52,7 @@
 			isa = PBXGroup;
 			children = (
 				F4BE057A08152DFB9B09A8CC /* AppDelegate.swift */,
+				C272EB5187A945A8A341A944 /* EndpointViewController.swift */,
 				E58DD70134FDDA18780E23E3 /* Info.plist */,
 			);
 			path = MiniChatExample;
@@ -125,6 +128,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				DD41464D2187FF9BE3B2B205 /* AppDelegate.swift in Sources */,
+				A78E97CB1872454EBAC8B709 /* EndpointViewController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
