@@ -1,6 +1,6 @@
 # Todo MiniChatSDK · PRD v0.3.1
 
-Semua tugas dan checkpoint P0 masih terbuka. Baca [rencana](plan.md) untuk gate iOS 12, sumber acceptance, dan peta bukti. Tuntaskan T05 sebelum ekspansi fitur. Jaga commit bertahap sesuai pekerjaan yang selesai dan tambahkan tes bersama perubahan perilakunya.
+Status bootstrap dan bukti build dicatat di [compatibility.md](../docs/compatibility.md). Baca [rencana](plan.md) untuk gate iOS 12, sumber acceptance, dan peta bukti. Tuntaskan T05 sebelum ekspansi fitur. Jaga commit bertahap sesuai pekerjaan yang selesai dan tambahkan tes bersama perubahan perilakunya.
 
 ## Perintah verifikasi
 
@@ -33,8 +33,9 @@ Untuk bukti target iOS 12, ambil juga build settings efektif dengan `-showBuildS
 
 Tentukan environment yang dapat menjalankan compatibility spike dan mencatat bukti yang dapat diulang.
 
-- [ ] Catat macOS, arsitektur, Xcode/Swift, runtime simulator, serta ketersediaan perangkat iOS 12. Identifikasi akses ke Xcode 15.4/Sonoma atau pasangan lain yang mendukung target iOS 12 (`PKG-03`).
-- [ ] Verifikasi dengan `sw_vers`, `uname -m`, `xcodebuild -version`, `swift --version`, `xcrun simctl list runtimes`, dan matriks Apple. Catat blocker spesifik jika environment belum dapat diakses.
+- [x] Catat macOS, arsitektur, Xcode/Swift, runtime simulator, serta ketersediaan perangkat iOS 12.
+- [ ] Konfirmasi akses ke Xcode 15.4/Sonoma atau pasangan lain yang mendukung target iOS 12 (`PKG-03`).
+- [x] Verifikasi dengan `sw_vers`, `uname -m`, `xcodebuild -version`, `swift --version`, `xcrun simctl list runtimes`, dan matriks Apple. Catat blocker spesifik jika environment belum dapat diakses.
 
 **Dependensi** Tidak ada. **File** Catatan environment PRD/README yang akan dirujuk saat serah terima. **Ukuran** XS, 1 file catatan.
 
@@ -42,9 +43,9 @@ Tentukan environment yang dapat menjalankan compatibility spike dan mencatat buk
 
 Siapkan struktur minimum yang bisa dikonsumsi melalui SPM. Muat Ponytail full sebelum menulis Swift dan catat revisinya jika tersedia.
 
-- [ ] Init Git, tambahkan `.gitignore` untuk cache, IDE user state, `node_modules`, dan secrets sebelum commit pertama. Simpan PRD v0.3.1 di `docs/PRD.md` (`GIT-01`, `QLT-01`).
-- [ ] Root `Package.swift` mendefinisikan product/module `MiniChatSDK`, `.iOS(.v12)`, Swift tools 5.9 sebagai baseline dalam Swift 5 language mode, dan source UIKit minimum untuk spike (`PKG-01`).
-- [ ] Verifikasi `swift package dump-package`, isi ignore rules, dan commit bootstrap dengan `git log --oneline`. Validasi link consumer dilakukan pada T03/T05.
+- [x] Init Git, tambahkan `.gitignore` untuk cache, IDE user state, `node_modules`, dan secrets sebelum commit pertama. Simpan PRD v0.3.1 di `docs/PRD.md` (`GIT-01`, `QLT-01`).
+- [x] Root `Package.swift` mendefinisikan product/module `MiniChatSDK`, `.iOS(.v12)`, Swift tools 5.9 sebagai baseline dalam Swift 5 language mode, dan source UIKit minimum untuk spike (`PKG-01`).
+- [x] Verifikasi `swift package dump-package`, isi ignore rules, dan commit bootstrap dengan `git log --oneline`. Validasi link consumer dilakukan pada T03/T05.
 
 **Dependensi** T01 untuk baseline toolchain. **File** `.gitignore`, `docs/PRD.md`, `Package.swift`, `Sources/MiniChatSDK/MiniChat.swift`. **Ukuran** M, 4 file.
 
@@ -52,15 +53,15 @@ Siapkan struktur minimum yang bisa dikonsumsi melalui SPM. Muat Ponytail full se
 
 Tambahkan example minimum dengan AppDelegate yang kompatibel iOS 12 dan jalur untuk membuka controller dari package.
 
-- [ ] Example memiliki deployment target 12, shared scheme, relative local SPM reference, dan import `MiniChatSDK`; source internal tetap di package (`PKG-02`, `EX-01`).
-- [ ] Verifikasi scheme dengan discovery, lalu build/link consumer dan buka controller di simulator. Pastikan target simulator dapat dibangun tanpa signing secrets; rekam environment.
+- [x] Example memiliki deployment target 12, shared scheme, relative local SPM reference, dan import `MiniChatSDK`; source internal tetap di package (`PKG-02`, `EX-01`).
+- [x] Verifikasi scheme dengan discovery, lalu build/link consumer dan buka controller di simulator. Smoke lokal lulus dengan override iOS 15.0; build/link target iOS 12 dijadwalkan pada T05. Pastikan target simulator dapat dibangun tanpa signing secrets; rekam environment.
 
-**Dependensi** T02. **File** `Example/MiniChatExample.xcodeproj/project.pbxproj`, shared `.xcscheme`, `Example/MiniChatExample/AppDelegate.swift`, `Example/MiniChatExample/EndpointViewController.swift`. **Ukuran** M, 4 file.
+**Dependensi** T02. **File** `Example/MiniChatExample.xcodeproj` (project, workspace metadata, shared scheme), `Example/MiniChatExample/AppDelegate.swift`, `Example/MiniChatExample/Info.plist`. **Ukuran** M, 5 file.
 
 ### Checkpoint 1 — Bootstrap
 
-- [ ] Bukti toolchain tersedia, manifest parse, consumer membuka controller dari SPM, dan commit awal terbaca.
-- [ ] Jika environment iOS 12 belum bisa digunakan, statusnya tercatat untuk gate T05.
+- [x] Bukti toolchain tersedia, manifest parse, consumer membuka controller dari SPM, dan commit awal terbaca.
+- [x] Jika environment iOS 12 belum bisa digunakan, statusnya tercatat untuk gate T05.
 
 ## Fase 2 · Gate kompatibilitas
 

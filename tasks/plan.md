@@ -4,7 +4,7 @@
 
 MiniChatSDK adalah Swift Package iOS 12+ yang memberi aplikasi host satu layar chat UIKit melalui dua metode publik. Demo P0 membuktikan pengiriman teks ke server echo lokal, pemulihan koneksi otomatis, dan pengiriman ulang antrean FIFO selama sesi aktif. Aplikasi contoh menguji integrasi package sebagai consumer. Baseline persyaratan dan nomor acceptance mengikuti [MiniChatSDK PRD v0.3.1](../../../Downloads/MiniChatSDK_PRD_v0.3.1.md).
 
-Workspace awal kosong dan belum memiliki repo Git atau kode SDK. [Daftar pekerjaan](todo.md) berisi 25 tugas P0 dengan kriteria penerimaan, cara verifikasi, dan estimasi jumlah file. Path implementasi dan nama scheme masih usulan. Saat bootstrap M0, simpan salinan PRD sebagai `docs/PRD.md` agar sumber persyaratan ikut tersedia dari clean clone.
+Workspace saat perencanaan masih kosong. Status bootstrap dan bukti aktual tersedia di [catatan kompatibilitas](../docs/compatibility.md). [Daftar pekerjaan](todo.md) berisi 25 tugas P0 dengan kriteria penerimaan, cara verifikasi, dan estimasi jumlah file. Path implementasi dan nama scheme masih usulan. Saat bootstrap M0, simpan salinan PRD sebagai `docs/PRD.md` agar sumber persyaratan ikut tersedia dari clean clone.
 
 ## Gate iOS 12 (M0–M1)
 
