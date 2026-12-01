@@ -4,6 +4,8 @@ A UIKit chat SDK for iOS 12 and later, with a runnable example and a local WebSo
 
 ## Run the example
 
+### Start the server and build the app
+
 The example was tested with Xcode 27.2, the iOS 27.2 Simulator, and Node.js 26.13.1 with npm. In the first terminal, clone the repo and start the local echo server. Leave it running while you build the app.
 
 ```bash
@@ -28,13 +30,21 @@ xcrun simctl install "$SIMULATOR_UDID" \
 xcrun simctl launch "$SIMULATOR_UDID" org.minichat.sdk.example
 ```
 
-Open the simulator in Xcode's Device Hub and tap **Open Chat** with the prefilled endpoint.
+### Try online and offline delivery
 
-1. Send a short or multiline message. The outgoing bubble appears on the right and shows **Sent** when the matching echo appears on the left.
-2. Stop the server with Ctrl+C and send `A`, `B`, and `C` while offline. Restart the server with `(cd Server && npm start)` before retries are exhausted. The messages should arrive in the same order.
-3. To try manual recovery, stop the server again, send `D`, and wait for **Connection lost**. The five backoff delays total 31 seconds, plus connection time. Restart the server and tap **Retry**. `D` should change from **Failed** to **Sent**.
+Open the booted simulator in Xcode's Device Hub and tap **Open Chat** with the prefilled endpoint. The example uses loopback, so the server and simulator should run on the same Mac.
 
-Run XCTest in the same terminal with the same simulator ID. All 47 tests passed in the clean-clone run. The core tests cover connection state, retry exhaustion, and FIFO delivery using a mock transport and virtual time.
+| Try | Expected result |
+| --- | --- |
+| Send a short or multiline message after **Connected** appears. | The outgoing bubble appears on the right. A matching echo appears on the left and the outgoing message becomes **Sent**. |
+| Stop the server with Ctrl+C. Send `A`, `B`, and `C` while offline, then run `(cd Server && npm start)` before retries are exhausted. | Messages show **Queued** while offline. After reconnect, their echoes arrive in the same order. |
+| Stop the server again and send `D`. Wait for **Connection lost**, restart the server, and tap **Retry**. | `D` becomes **Failed** when retries run out. Retry sends the pending message with its original ID and the matching echo changes it to **Sent**. |
+
+If the example stays in **Connecting**, check that the server is listening on port 8080 and that the endpoint is `ws://127.0.0.1:8080`.
+
+### Run the tests
+
+Run XCTest in the same terminal with the same simulator ID. The suite uses a mock transport and virtual time, so the echo server can stay off.
 
 ```bash
 xcodebuild -scheme MiniChatSDK -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" \
@@ -42,7 +52,18 @@ xcodebuild -scheme MiniChatSDK -destination "platform=iOS Simulator,id=$SIMULATO
   -parallel-testing-enabled NO test
 ```
 
-The overrides above apply to the Xcode 27.2 simulator commands. The package and example target iOS 12.0. Build and link passed on Xcode 15.4 with macOS Sonoma. Runtime on iOS 12 remains untested.
+All 47 tests passed in the clean-clone run. The core cases cover [connection state and retry exhaustion](Tests/MiniChatSDKTests/ConnectionManagerTests.swift) and [offline FIFO delivery](Tests/MiniChatSDKTests/ConnectionManagerDeliveryTests.swift).
+
+### Check the iOS 12 target
+
+The simulator overrides are for the Xcode 27.2 commands above. The package and example still target iOS 12.0. Build and link passed on Xcode 15.4 with macOS Sonoma using the checked-in target. Select Xcode 15.4 and run the deployment build.
+
+```bash
+xcodebuild -project Example/MiniChatExample.xcodeproj -scheme MiniChatExample \
+  -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
+```
+
+Runtime on iOS 12 remains untested.
 
 ## Design decisions
 
@@ -76,14 +97,29 @@ flowchart LR
     D <-->|"WebSocket"| E["Local echo server"]
 ```
 
-- **UIKit and MVVM.** UIKit gives the host a `UIViewController` it can push or present and supports the iOS 12 target. Keeping retry and queue logic out of the controller lets XCTest exercise it without UIKit. The view model publishes snapshots, the store holds history and pending messages, and the connection manager drives delivery.
-- **Starscream and a local echo server.** Foundation's `URLSessionWebSocketTask` starts at iOS 13. Starscream 4.0.8 gives the SDK one WebSocket implementation for its full deployment range. An exact pin makes builds reproducible, at the cost of potential conflicts with a host's dependency version. The local server makes outages easy to reproduce with Ctrl+C and restart. Its sender-only echo keeps the demo focused on delivery and recovery within one session.
-- **One message in flight.** Concurrent sends would require tracking multiple pending acknowledgements and reordering responses. The SDK takes one head at a time from a FIFO outbox of up to 100 pending messages. It marks the head **Sent** only after a matching echo. A reconnect sends that same head with the original UUID. One in-flight message limits throughput and makes delivery order predictable.
-- **In-memory storage and bounded retry.** The outbox belongs to one chat session, so it needs no database or migrations. It survives temporary disconnects and backgrounding. Closing the session or terminating the process discards it. Handshake and echo acknowledgement each have a 10-second deadline. Automatic retry is capped at five attempts with delays of 1, 2, 4, 8, and 16 seconds. A matching echo, ten seconds connected with an empty outbox, or manual Retry restores the budget.
+- **UIKit with a separate connection manager.** A `UIViewController` fits an existing UIKit navigation stack and supports iOS 12. Putting retry and delivery in the controller would couple those tests to UIKit. Here the view model publishes snapshots, the store owns history and pending messages, and the connection manager can use injected transport and timing.
+- **One transport across supported iOS versions.** Foundation's `URLSessionWebSocketTask` starts at iOS 13. Starscream 4.0.8 gives the SDK a single adapter across its deployment range. An exact pin makes builds reproducible and may conflict with an incompatible dependency version in the host app.
+- **A local echo server for the demo.** A public endpoint is easy to connect to. The local server gives the reviewer control over outages for repeatable recovery tests. It echoes only to the sender and exercises delivery within a single session.
+- **One message in flight.** Concurrent sends would require tracking multiple acknowledgements and potentially reordering responses. A single pending head keeps delivery predictable at the cost of throughput. The outbox holds up to 100 pending messages and rejects a new send when it is full, preserving the draft and existing queue.
+- **Session-scoped storage.** An in-memory outbox keeps this SDK free of database setup and migrations. Messages survive temporary disconnects and backgrounding. Closing the chat or terminating the process discards the queue.
+
+### What happens when delivery fails
+
+The client sends a JSON envelope with a UUID and text. The local server echoes the envelope to the same client.
+
+```json
+{"id":"cd4aafe1-43bd-4a19-9578-b58edcc09d70","text":"Hello"}
+```
+
+1. A valid Send adds the message to the tail of the outbox as **Queued**. Once connected, the head becomes **Sending**.
+2. An echo must match the head's UUID and text on the active connection. The SDK then marks it **Sent**, adds the incoming bubble, and advances to the next head.
+3. If the socket drops or the echo deadline expires, the SDK keeps the original head and UUID for the next attempt. On retry exhaustion, pending messages become **Failed**. Manual Retry restores the queue in its original order.
+
+Connection and echo acknowledgement each have a 10-second deadline. Automatic retry waits 1, 2, 4, 8, then 16 seconds. The budget resets after a matching echo, ten connected seconds with an empty outbox, or manual Retry. A socket write completing only indicates a local transport event. A lost echo can cause the same UUID to reach the server again.
 
 ## With more time
 
-1. **Verify the oldest supported iOS.** Run launch, keyboard, echo, and reconnect checks on a physical iOS 12 device to validate what the deployment build established at compile time.
-2. **Persist the outbox.** Save each pending message's UUID and order so the app can resume delivery after a relaunch.
-3. **Add server-side idempotency.** Use the same message UUID to recognize retries after a lost echo and avoid processing the same message twice.
-4. **Detect silent connection loss.** Add a heartbeat with a missed-pong deadline so the UI can recover while the chat is idle.
+1. **Verify iOS 12 on hardware.** Check launch, keyboard avoidance, and WebSocket recovery after stopping the server and backgrounding the app. The compiler verifies the target, while a device can reveal runtime or lifecycle issues.
+2. **Persist the outbox.** Store each pending message's UUID, position, and status. Test a relaunch with an unacknowledged head to confirm it resumes first with the same ID.
+3. **Add server-side idempotency.** Store the result for each accepted UUID. Test by dropping the first echo and resending the same message. The client should receive an acknowledgement and the server should process the message once.
+4. **Detect silent connection loss.** Add heartbeat and a missed-pong deadline. Test with a peer that stops responding while the chat is idle and confirm the SDK reconnects within the retry budget.
