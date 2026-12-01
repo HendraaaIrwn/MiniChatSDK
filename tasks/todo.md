@@ -306,9 +306,9 @@ Lengkapi aksesibilitas dan tampilan adaptif dengan token yang sama pada semua ko
 
 Hubungkan manager dengan lifecycle app dan pastikan sesi selesai hanya pada penutupan controller yang telah terjadi.
 
-- [ ] Background/foreground memanggil suspend/resume satu kali untuk sesi aktif. Pop/dismiss yang selesai menghentikan manager, melepas observer/callback dan menutup socket; deinit menjadi fallback (`NET-06`, `ARC-03`).
-- [ ] Overlay dan interactive pop yang dibatalkan mempertahankan histori, queue dan sesi asli. Membuka kembali chat setelah pop permanen membuat sesi baru yang independen.
-- [ ] Verifikasi build, UT-07/12 dan MT-08. Batalkan gesture, selesaikan pop lain ketika reconnecting, buka ulang, lalu pindah background/foreground saat pending. Amati jumlah socket/timer serta queue pada sesi yang tepat.
+- [x] Background/foreground memanggil suspend/resume satu kali untuk sesi aktif. Pop/dismiss yang selesai menghentikan manager, melepas observer/callback dan menutup socket. Deinit menjadi fallback (`NET-06`, `ARC-03`).
+- [x] Overlay dan interactive pop yang dibatalkan mempertahankan histori, queue dan sesi asli. Membuka kembali chat setelah pop permanen membuat sesi baru yang independen.
+- [x] Build dan UT-07/12 lulus. MT-08 lulus melalui example dengan Starscream kandidat. Gesture yang dibatalkan mempertahankan satu socket, pop saat reconnecting menghentikan retry, dan foreground mengirim ulang pesan pending dengan ID yang sama.
 
 **Dependensi** T16, T18, T20, T21. **File** `Chat/ChatViewController.swift`, `Networking/ConnectionManager.swift` bila perlu, `ConnectionManagerLifecycleTests.swift`. **Ukuran** M, hingga 3 file.
 

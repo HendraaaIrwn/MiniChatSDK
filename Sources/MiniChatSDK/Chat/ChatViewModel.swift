@@ -55,6 +55,18 @@ final class ChatViewModel {
 
     func stop() {
         manager.stop()
+        store.onChange = nil
+        manager.onStateChange = nil
+        manager.onInvalidFrame = nil
+        onSnapshot = nil
+    }
+
+    func suspend() {
+        manager.suspend()
+    }
+
+    func resume() {
+        manager.resume()
     }
 
     func retry() {

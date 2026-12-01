@@ -1,4 +1,5 @@
 @testable import MiniChatSDK
+import UIKit
 import XCTest
 
 final class ConnectionManagerLifecycleTests: XCTestCase {
@@ -151,6 +152,10 @@ final class ConnectionManagerLifecycleTests: XCTestCase {
         XCTAssertEqual(initial.disconnectCount, 1)
     }
 
+    private func frame(for message: ChatMessage) throws -> String {
+        try EchoEnvelope(id: message.id, text: message.text).encodeTextFrame()
+    }
+
     @MainActor
     private func assertFifthRetrySuspensionExhaustsBudget(didHandshake: Bool) throws {
         let session = try LifecycleSession()
@@ -188,21 +193,120 @@ final class ConnectionManagerLifecycleTests: XCTestCase {
         XCTAssertTrue(store.pendingMessages.allSatisfy { $0.kind == .outgoing(.failed) })
         XCTAssertTrue(scheduler.jobs.allSatisfy { $0.cancelled || $0.fired })
     }
+}
 
-    private func frame(for message: ChatMessage) throws -> String {
-        try EchoEnvelope(id: message.id, text: message.text).encodeTextFrame()
+final class ChatControllerLifecycleTests: XCTestCase {
+    @MainActor
+    func testControllerBackgroundAndForegroundPreservePendingMessage() throws {
+        let session = try LifecycleSession()
+        let screen = session.makeController()
+        let confirmed = try session.store.enqueue("confirmed")
+        screen.loadViewIfNeeded()
+        post(UIApplication.willEnterForegroundNotification)
+        XCTAssertTrue(session.sockets().isEmpty)
+
+        screen.viewDidAppear(false)
+        let initial = try session.socket()
+        initial.emit(.connected)
+        let confirmation = try EchoEnvelope(id: confirmed.id, text: confirmed.text).encodeTextFrame()
+        initial.emit(.text(confirmation))
+        let pending = try session.store.enqueue("pending")
+        session.manager.drainIfPossible()
+
+        post(UIApplication.didEnterBackgroundNotification)
+        post(UIApplication.didEnterBackgroundNotification)
+        XCTAssertEqual(initial.disconnectCount, 1)
+        XCTAssertNil(initial.onEvent)
+        XCTAssertEqual(session.store.pendingMessages, [pending])
+        XCTAssertTrue(session.scheduler.jobs.allSatisfy { $0.cancelled || $0.fired })
+
+        post(UIApplication.willEnterForegroundNotification)
+        post(UIApplication.willEnterForegroundNotification)
+        XCTAssertEqual(session.sockets().count, 2)
+        let resumed = try session.socket()
+        resumed.emit(.connected)
+        XCTAssertEqual(try resumed.sentTexts.map(EchoEnvelope.decodeTextFrame), [EchoEnvelope(
+            id: pending.id, text: pending.text
+        )])
+        screen.viewModel?.stop()
+    }
+
+    @MainActor
+    func testOverlayKeepsSessionAndRemovingControllerStopsRetainedRetry() throws {
+        let session = try LifecycleSession()
+        let screen = session.makeController()
+        let parent = UIViewController()
+        parent.addChild(screen)
+        screen.didMove(toParent: parent)
+        screen.loadViewIfNeeded()
+        screen.viewDidAppear(false)
+        let socket = try session.socket()
+        socket.emit(.connected)
+        try session.store.enqueue("still queued")
+
+        screen.viewWillDisappear(false)
+        screen.viewDidDisappear(false)
+        screen.viewDidAppear(false)
+        XCTAssertEqual(session.sockets().count, 1)
+        XCTAssertEqual(socket.disconnectCount, 0)
+        XCTAssertEqual(session.store.pendingMessages.map(\.text), ["still queued"])
+
+        socket.emit(.terminated(.error))
+        let retryJob = session.scheduler.jobs.count - 1
+        XCTAssertEqual(session.manager.state, .reconnecting(attempt: 1))
+        screen.willMove(toParent: nil)
+        screen.removeFromParent()
+
+        post(UIApplication.didEnterBackgroundNotification)
+        post(UIApplication.willEnterForegroundNotification)
+        screen.viewDidAppear(false)
+        session.scheduler.fireCapturedJob(at: retryJob)
+        XCTAssertEqual(session.manager.state, .idle)
+        XCTAssertEqual(session.sockets().count, 1)
+        XCTAssertTrue(session.scheduler.jobs[retryJob].cancelled)
+        XCTAssertNil(screen.viewModel?.onSnapshot)
+        XCTAssertNil(session.manager.onStateChange)
+        XCTAssertNil(session.manager.onInvalidFrame)
+    }
+
+    @MainActor
+    func testControllerDeinitStopsSessionEvenWhenViewModelIsRetained() async throws {
+        let session = try LifecycleSession()
+        weak var released: ChatViewController?
+        let (retainedViewModel, socket) = try autoreleasepool {
+            let screen = session.makeController()
+            released = screen
+            screen.loadViewIfNeeded()
+            screen.viewDidAppear(false)
+            return try (XCTUnwrap(screen.viewModel), session.socket())
+        }
+        XCTAssertNil(released)
+
+        let stopped = expectation(description: "Deinit stop is on the main queue")
+        DispatchQueue.main.async {
+            XCTAssertEqual(socket.disconnectCount, 1)
+            XCTAssertNil(retainedViewModel.onSnapshot)
+            stopped.fulfill()
+        }
+        await fulfillment(of: [stopped], timeout: 2)
+    }
+
+    @MainActor
+    private func post(_ name: Notification.Name) {
+        NotificationCenter.default.post(name: name, object: nil)
     }
 }
 
 @MainActor
 private struct LifecycleSession {
+    private let url: URL
     let manager: ConnectionManager
     let store: MessageStore
     let scheduler: FakeScheduler
     let sockets: () -> [MockTransport]
 
     init() throws {
-        let url = try XCTUnwrap(URL(string: "ws://127.0.0.1:8080"))
+        url = try XCTUnwrap(URL(string: "ws://127.0.0.1:8080"))
         scheduler = FakeScheduler()
         store = MessageStore()
         var transports: [MockTransport] = []
@@ -216,5 +320,10 @@ private struct LifecycleSession {
 
     func socket() throws -> MockTransport {
         try XCTUnwrap(sockets().last)
+    }
+
+    func makeController() -> ChatViewController {
+        let viewModel = ChatViewModel(store: store, manager: manager, noticeScheduler: scheduler)
+        return ChatViewController(url: url, viewModel: viewModel)
     }
 }

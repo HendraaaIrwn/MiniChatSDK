@@ -10,6 +10,7 @@ final class ChatViewController: UIViewController {
     let viewModel: ChatViewModel?
     let tableView = UITableView(frame: .zero, style: .plain)
 
+    private let sessionLifecycle: ChatSessionLifecycle?
     private let inputBar = ChatInputBar()
     private let connectionView = ChatConnectionView()
     private let connectionPanel = UIScrollView()
@@ -27,21 +28,17 @@ final class ChatViewController: UIViewController {
     private var isTransitioningSize = false
     private var messages: [ChatMessage] = []
     private var validationMessage: String?
-    private var didStart = false
 
     init(url: URL, viewModel: ChatViewModel?) {
         self.url = url
         self.viewModel = viewModel
+        sessionLifecycle = viewModel.map { ChatSessionLifecycle(viewModel: $0) }
         super.init(nibName: nil, bundle: nil)
     }
 
     @available(*, unavailable)
     required init?(coder _: NSCoder) {
         nil
-    }
-
-    deinit {
-        NotificationCenter.default.removeObserver(self)
     }
 
     override func viewDidLoad() {
@@ -65,16 +62,31 @@ final class ChatViewController: UIViewController {
 
         if let viewModel {
             viewModel.onSnapshot = { [weak self] snapshot in self?.render(snapshot) }
+            sessionLifecycle?.onClose = { [weak self] in self?.detachChatControls() }
             render(viewModel.snapshot)
         }
     }
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        guard !didStart else { return }
+        sessionLifecycle?.appear(in: view.window)
+    }
 
-        didStart = true
-        viewModel?.start()
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        sessionLifecycle?.willDisappear(self)
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        sessionLifecycle?.didDisappear()
+    }
+
+    override func didMove(toParent parent: UIViewController?) {
+        super.didMove(toParent: parent)
+        if parent == nil {
+            sessionLifecycle?.removed(self)
+        }
     }
 
     override func viewDidLayoutSubviews() {
@@ -167,7 +179,7 @@ final class ChatViewController: UIViewController {
         }
     }
 
-    @objc private func updateKeyboard(_ notification: Notification) {
+    private func updateKeyboard(_ notification: Notification) {
         guard let screen = view.window?.screen, let inputBottomConstraint,
               let info = notification.userInfo, inputBar.isEditing || keyboardFrame != nil
         else { return }
@@ -250,6 +262,12 @@ final class ChatViewController: UIViewController {
 }
 
 private extension ChatViewController {
+    func detachChatControls() {
+        inputBar.onDraftChange = nil
+        inputBar.onSend = nil
+        connectionView.onRetry = nil
+    }
+
     func setupContentLayout() {
         let safeArea = view.safeAreaLayoutGuide
         NSLayoutConstraint.activate([
@@ -314,11 +332,7 @@ private extension ChatViewController {
             }
         }
         connectionView.onRetry = { [weak viewModel] in viewModel?.retry() }
-
-        let center = NotificationCenter.default
-        for name in [UIResponder.keyboardWillChangeFrameNotification, UIResponder.keyboardWillHideNotification] {
-            center.addObserver(self, selector: #selector(updateKeyboard(_:)), name: name, object: nil)
-        }
+        sessionLifecycle?.onKeyboardChange = { [weak self] notification in self?.updateKeyboard(notification) }
     }
 
     func updateComposerLayout(keyboardLift: CGFloat) {
