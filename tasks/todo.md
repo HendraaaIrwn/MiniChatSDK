@@ -69,8 +69,8 @@ Tambahkan example minimum dengan AppDelegate yang kompatibel iOS 12 dan jalur un
 
 Buat endpoint repeatable untuk spike dan reviewer demo.
 
-- [ ] Node.js + `ws` dipasang dari lockfile, bind default `127.0.0.1:8080`, `maxPayload` 64 KiB; frame teks valid di-echo verbatim hanya ke pengirim (`EX-02`).
-- [ ] Verifikasi `npm ci` dan `npm start`, dua koneksi dengan echo hanya ke pengirim, payload di atas batas ditolak, dan Ctrl+C menutup client serta memungkinkan port dipakai ulang.
+- [x] Node.js + `ws` dipasang dari lockfile, bind default `127.0.0.1:8080`, `maxPayload` 64 KiB; frame teks valid di-echo verbatim hanya ke pengirim (`EX-02`).
+- [x] Verifikasi `npm ci` dan `npm start`, dua koneksi dengan echo hanya ke pengirim, payload di atas batas ditolak, dan Ctrl+C menutup client serta memungkinkan port dipakai ulang.
 
 **Dependensi** T02. **File** `Server/package.json`, `Server/package-lock.json`, `Server/server.js`. **Ukuran** M, 3 file.
 

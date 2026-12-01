@@ -31,3 +31,9 @@ xcrun simctl install 3930EC47-1F88-4E18-8D3E-08F554303D53 \
   DerivedData/Build/Products/Debug-iphonesimulator/MiniChatExample.app
 xcrun simctl launch 3930EC47-1F88-4E18-8D3E-08F554303D53 org.minichat.sdk.example
 ```
+
+## T04 · Local echo server (2026-12-01 WIB)
+
+`npm ci` and `npm start` passed on Node.js 26.13.1 with npm 11.20.0 and locked `ws` 8.23.1. The default endpoint is `ws://127.0.0.1:8080`. `MINICHAT_HOST` can select a trusted LAN bind address when testing a physical device.
+
+A local two-client smoke check confirmed verbatim UTF-8 echo only to the sender, acceptance at 64 KiB, rejection above 64 KiB with close code 1009, and binary rejection with close code 1003. SIGINT closed an active client and a new server process immediately reused port 8080 and echoed again.
