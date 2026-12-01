@@ -41,7 +41,18 @@ public enum MiniChat {
             throw MiniChatConfigurationError.notConfigured
         }
 
-        return ChatViewController(url: configuredURL)
+        #if canImport(Starscream)
+            let store = MessageStore()
+            let manager = ConnectionManager(
+                url: configuredURL, makeTransport: StarscreamTransport.init(url:),
+                scheduler: MainQueueScheduler(), store: store
+            )
+            let viewModel = ChatViewModel(store: store, manager: manager)
+        #else
+            // The regular manifest enables the transport after the deployment compatibility gate.
+            let viewModel: ChatViewModel? = nil
+        #endif
+        return ChatViewController(url: configuredURL, viewModel: viewModel)
     }
 }
 

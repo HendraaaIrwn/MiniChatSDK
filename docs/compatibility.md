@@ -50,7 +50,7 @@ A local two-client smoke check confirmed verbatim UTF-8 echo only to the sender,
 
 [Starscream source and license at the resolved revision](https://github.com/daltoniam/Starscream/tree/c6bfd1af48efcc9a9ad203665db12375ba6b145a) · [Apple Xcode support matrix](https://developer.apple.com/xcode/system-requirements/)
 
-Replay the [spike patch](spikes/t05-starscream.patch) in a disposable checkout of the milestone branch. The patch adds the exact candidate to the package for the run and starts the probe from the SDK screen. The production package remains dependency-free pending the deployment gate.
+Replay the original SDK diagnostic probe from the [M1 branch](https://github.com/HendraaaIrwn/MiniChatSDK/blob/feat/m1-compatibility-gate/docs/spikes/t05-starscream.patch) in a disposable checkout. The [patch on this branch](spikes/t05-starscream.patch) activates the exact candidate for the current example and session graph. The regular manifest awaits iOS 12 deployment evidence.
 
 ```bash
 git apply docs/spikes/t05-starscream.patch
@@ -62,7 +62,7 @@ xcodebuild -project Example/MiniChatExample.xcodeproj -scheme MiniChatExample \
   -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
 ```
 
-Run the deployment commands on Xcode 15.4/Sonoma or another supported pairing. For the simulator transport replay, start T04 with `cd Server && npm ci && npm start`, build for an available iOS simulator, launch the example, and tap Open Chat with the default endpoint. Use `log show` inside that simulator with the predicate `subsystem == "org.minichat.sdk.example" AND category == "TransportSpike"`. The successful probe displays “WebSocket spike passed.” Xcode 27.2 requires `IPHONEOS_DEPLOYMENT_TARGET=15.0` for this local simulator-only replay.
+Run the deployment commands on Xcode 15.4/Sonoma or another supported pairing. For the original M1 simulator probe, start T04 with `cd Server && npm ci && npm start`, build for an available iOS simulator, launch the example, and tap Open Chat with the default endpoint. Use `log show` inside that simulator with the predicate `subsystem == "org.minichat.sdk.example" AND category == "TransportSpike"`. The successful probe displays “WebSocket spike passed.” Xcode 27.2 requires `IPHONEOS_DEPLOYMENT_TARGET=15.0` for this local simulator-only replay.
 
 ## T06 · XCTest and quality tooling (2026-12-01 WIB)
 
@@ -168,3 +168,11 @@ The package suite ran 34 XCTest cases with zero failures on iPhone 17e Simulator
 M7 is based on M6 because the ViewModel depends on the store and delivery manager. It owns the draft, publishes immutable snapshots from canonical message history, and delegates connection intents and queue draining to the manager. Enqueue validates against the same rules that inform Send availability. Successful enqueue clears the draft before publishing; rejected input and full queues preserve it. An invalid reply appears in the snapshot as a nonfatal notice.
 
 The M7 package suite passed 31 XCTest cases on iPhone 17e Simulator iOS 27.2, including four UT-10/ViewModel tests. The example built successfully and SwiftLint strict and SwiftFormat lint passed. The separate M11 lifecycle tests enter the combined graph with T18, which connects these snapshots to the UIKit screen.
+
+## T18 · UIKit message bubbles (2026-12-01 WIB)
+
+M8 is based on M7 with the T16 lifecycle prerequisite merged from M11. The SDK chat controller renders the immutable snapshot through a self-sizing table. Outgoing bubbles are trailing-aligned and carry delivery status. Incoming bubbles are leading-aligned with a subtle border, and reuse clears any previous status. The controller scrolls an initially populated list to the bottom and starts its injected session once on appearance.
+
+The regular package suite passed 40 XCTest cases on iPhone 17e Simulator iOS 27.2, including cell sizing, reuse, and session start. The example build, strict SwiftLint, and SwiftFormat lint passed. The delivery regressions now compare decoded envelopes, so JSON property ordering does not affect the result.
+
+A separate build with Starscream enabled verified that the facade creates independent graphs. A disposable iPhone 18 Pro UI harness populated drafts using fixture text and received real echoes from the T04 server, then verified navigation, both message directions, outgoing status, long word wrapping, and scrolling through reused rows. The implementation uses the regular configured graph when Starscream is available. Activation in the regular manifest remains tied to the T05 iOS 12 gate.

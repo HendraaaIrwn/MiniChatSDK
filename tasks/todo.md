@@ -111,7 +111,7 @@ Buat dua metode throwing main-thread pada `MiniChat` dan endpoint screen minimal
 - [x] `configure(url:)` menyimpan URL absolut `ws`/`wss` tanpa side effect jaringan. URL tanpa host, fragment, kredensial, port invalid yang terdeteksi, atau input salah ditolak dan konfigurasi valid sebelumnya dipertahankan (`API-01–02`).
 - [x] Factory sebelum configure melempar error recoverable. Tiap controller mendapat snapshot konfigurasi sendiri. Example menyediakan URL default yang dapat diedit, Open Chat, dan alert host (`API-01–03`, `EX-01`).
 - [x] Verifikasi UT-11 di main thread pada simulator, build consumer, serta push/present dan alert invalid URL dari host. [Bukti UT-11 dan alur host](../docs/compatibility.md#t07--public-configuration-2026-12-01-wib).
-- [ ] Ulangi verifikasi kemandirian graph setelah wiring sesi nyata.
+- [x] Verifikasi ulang graph per controller pada build kandidat Starscream saat T18.
 
 **Dependensi** T06. **File** `Sources/MiniChatSDK/MiniChat.swift`, `Chat/ChatViewController.swift`, `Example/MiniChatExample/EndpointViewController.swift`, `Tests/MiniChatSDKTests/MiniChatTests.swift`. **Ukuran** M, 4 file.
 
@@ -242,16 +242,16 @@ Hubungkan draft dan intents ke store dan manager. Siapkan snapshot immutable unt
 
 Tampilkan `UITableView` dari snapshot, lalu sambungkan controller ke graph yang dibuat facade sehingga host membuka sesi nyata.
 
-- [ ] Bubble outgoing kanan dan echo kiri memakai token monokrom PRD; reusable cell self-sizing mendukung emoji, multiline, kata tak terputus dan teks panjang. Status hanya tampil di outgoing dan direset saat reuse (`UI-01–02`).
-- [ ] Awal kemunculan memulai sesi sekali, daftar yang sudah berisi pesan mulai di bawah, dan SDK memakai navigation chrome milik host (`UI-07`).
-- [ ] Verifikasi build dan tes terkait. Pada example, render snapshot berisi short/multiline/emoji/long words dan cukup banyak row untuk cek reuse; uji real echo melalui composer mulai T19.
+- [x] Bubble outgoing kanan dan echo kiri memakai token monokrom PRD; reusable cell self-sizing mendukung emoji, multiline, kata tak terputus dan teks panjang. Status hanya tampil di outgoing dan direset saat reuse (`UI-01–02`).
+- [x] Awal kemunculan memulai sesi sekali, daftar yang sudah berisi pesan mulai di bawah, dan SDK memakai navigation chrome milik host (`UI-07`).
+- [x] Verifikasi build dan tes terkait. Pada example, render snapshot berisi short/multiline/emoji/long words dan cukup banyak row untuk cek reuse; uji real echo melalui composer mulai T19.
 
-**Dependensi** T16, T17. **File** `Chat/ChatViewController.swift`, `Chat/MessageCell.swift`, `Chat/ChatStyle.swift`, `MiniChat.swift`. **Ukuran** M, 4 file.
+**Dependensi** T16, T17. **File** `Chat/ChatViewController.swift`, `Chat/MessageCell.swift`, `Chat/ChatStyle.swift`, `MiniChat.swift`. **Ukuran** M, 4 file implementasi, dengan tes presentasi dan sesi.
 
 ### Checkpoint 6 — Sesi dan tampilan pesan
 
-- [ ] UT-10 dan UT-12 lulus; build consumer lulus; arah/tinggi bubble dan reuse telah diperiksa.
-- [ ] Review graph per controller dan snapshot sebelum pengerjaan composer serta scroll.
+- [x] UT-10 dan UT-12 lulus; build consumer lulus; arah/tinggi bubble dan reuse telah diperiksa.
+- [x] Review graph per controller dan snapshot sebelum pengerjaan composer serta scroll.
 
 ## Fase 7 · Alur chat lengkap
 
