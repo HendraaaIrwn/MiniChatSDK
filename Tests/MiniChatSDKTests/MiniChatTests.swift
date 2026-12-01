@@ -14,6 +14,8 @@ final class MiniChatTests: XCTestCase {
         let invalidURLs = try [
             URL(string: "https://example.org"),
             URL(string: "ws:///socket"),
+            URL(string: "ws://[abc]:8080"),
+            URL(string: "ws://[::bad::1]:8080"),
             URL(string: "ws://example.org/#"),
             URL(string: "ws://example.org/#topic"),
             URL(string: "ws://user:pass@example.org"),
@@ -49,18 +51,23 @@ final class MiniChatTests: XCTestCase {
         XCTAssertEqual(first.url, localURL)
         XCTAssertEqual(next.url, remoteURL)
         XCTAssertEqual(next.title, "MiniChat")
-        try assertIsolatedSessions(first, next)
+        assertIsolatedSessions(first, next)
 
         let ipv6URL = try XCTUnwrap(URL(string: "WSS://[::1]:8080/socket"))
         try MiniChat.configure(url: ipv6URL)
         let ipv6 = try XCTUnwrap(try MiniChat.makeChatViewController() as? ChatViewController)
         XCTAssertEqual(ipv6.url.absoluteString, "wss://[::1]:8080/socket")
+
+        let scopedIPv6 = try XCTUnwrap(URL(string: "ws://[fe80::1%25en0]:8080"))
+        try MiniChat.configure(url: scopedIPv6)
+        let scoped = try XCTUnwrap(try MiniChat.makeChatViewController() as? ChatViewController)
+        XCTAssertEqual(scoped.url, scopedIPv6)
     }
 
     @MainActor
-    private func assertIsolatedSessions(_ first: ChatViewController, _ next: ChatViewController) throws {
-        let firstViewModel = try XCTUnwrap(first.viewModel)
-        let nextViewModel = try XCTUnwrap(next.viewModel)
+    private func assertIsolatedSessions(_ first: ChatViewController, _ next: ChatViewController) {
+        let firstViewModel = first.viewModel
+        let nextViewModel = next.viewModel
         firstViewModel.updateDraft("first session")
         firstViewModel.send()
         XCTAssertFalse(firstViewModel === nextViewModel)

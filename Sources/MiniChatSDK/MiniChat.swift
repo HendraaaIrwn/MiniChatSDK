@@ -1,3 +1,4 @@
+import Darwin
 import UIKit
 
 /// Configure and create MiniChat screens on the main thread.
@@ -22,6 +23,15 @@ public enum MiniChat {
 
         if serialized[hostRange.upperBound...].hasPrefix(":") {
             guard let port = components.port, (1 ... 65535).contains(port) else {
+                throw MiniChatConfigurationError.invalidURL
+            }
+        }
+
+        if host.hasPrefix("["), host.hasSuffix("]") {
+            // Foundation accepts bracketed hosts without checking the IPv6 literal.
+            let address = host.dropFirst().dropLast().prefix { $0 != "%" }
+            var ipv6 = in6_addr()
+            guard inet_pton(AF_INET6, String(address), &ipv6) == 1 else {
                 throw MiniChatConfigurationError.invalidURL
             }
         }
