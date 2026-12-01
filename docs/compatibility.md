@@ -132,3 +132,27 @@ The connection manager owns one retry counter and one active connection timer. I
 M3 was built from the M2 tooling branch. The store keeps one append-only history and references pending messages by their history indices. It validates text and the encoded JSON frame before appending. Blank input, text beyond 2,000 Swift characters or 16 KiB, frames beyond 64 KiB, and enqueue with 100 pending entries are rejected without modifying the store. Failed entries count toward capacity.
 
 The `MiniChatSDK` scheme ran five tests with zero failures on iPhone 17e Simulator iOS 27.2 under Xcode 27.2. Four deterministic M3 tests covered exact Unicode round-trip, distinct UUIDs for repeated text, text/byte/frame boundaries, and queue capacity. The example consumer built successfully, and SwiftLint strict and SwiftFormat lint passed. The package tests used a local simulator deployment override of iOS 17, and the example used iOS 15. See T05 for the verified iOS 12 build and link and the separate runtime status.
+
+## T12 · FIFO delivery and matching echo (2026-12-01 WIB)
+
+M6 is based on the M5 connection branch with the M3 store branch merged as a prerequisite. The manager starts draining on handshake and sends only the queued head. A matching UUID and text on the current connection acknowledges the head in one store transaction. That transaction updates the outgoing record, removes it from pending, and appends one correlated incoming record before publishing the snapshot.
+
+The package suite passed 19 XCTest cases on iPhone 17e Simulator iOS 27.2, including UT-02, UT-09, and synchronous echo reentrancy. The example consumer build, strict SwiftLint, and SwiftFormat lint passed. Local simulator builds used the T09 deployment overrides. The echo acknowledgement deadline remains part of T13.
+
+## T13 · Echo acknowledgement deadline (2026-12-01 WIB)
+
+Each outgoing head receives a 10-second ACK deadline before the write. Timeout or a write failure starts one recovery and requeues the same head at the front. A matching echo cancels its own deadline. Late write callbacks and timer callbacks are checked against the active connection generation, token, and message UUID. Starscream reports write completion without a per-write error, so socket errors and the ACK deadline cover failures on that adapter.
+
+The package suite passed 22 XCTest cases on iPhone 17e Simulator iOS 27.2, including UT-04 and UT-08 coverage for stalled writes, missing and early echoes, stale callbacks, and retransmission in FIFO order. The example built both with the regular manifest and with the Starscream candidate enabled in a disposable checkout. Strict SwiftLint and SwiftFormat lint passed.
+
+## T14 · Exhausted queue and manual retry (2026-12-01 WIB)
+
+Exhaustion changes pending messages to failed in one store update. New valid messages also enter failed while capacity remains. Confirmed history, message IDs, and pending order are preserved. Manual Retry moves the manager to connecting, restores the pending queue to queued, resets the automatic budget, and starts one immediate attempt. Reentrant or repeated Retry calls in other states are ignored.
+
+The package suite passed 23 XCTest cases on iPhone 17e Simulator iOS 27.2, including UT-06 and the duplicate Retry cases from UT-07. The test verified a fresh automatic retry after a failed manual attempt and FIFO delivery after recovery. The example build, strict SwiftLint, and SwiftFormat lint passed using the same local simulator settings as T09.
+
+## T15 · Connection generation health (2026-12-01 WIB)
+
+A current socket generation earns health proof and restores the retry budget after a matching echo or a continuous 10-second idle window. Accepted enqueue cancels the idle timer before publishing the store snapshot. Starting a write also invalidates any idle window. After an echo empties the queue, the manager registers a fresh window before publishing the acknowledgement snapshot. A timer callback must match the active generation and token, with no pending head or ACK deadline.
+
+The package scheme passed 27 XCTest cases on iPhone 17e Simulator iOS 27.2. UT-05 and the applicable UT-07 cases verified early and late timer callbacks, duplicate handshake, cancelled idle-window replacement, reset after matching echo or full idle, and exhaustion during repeated handshakes and missing echoes. The example built successfully, and SwiftLint strict and SwiftFormat lint passed.

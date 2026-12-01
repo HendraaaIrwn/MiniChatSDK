@@ -168,16 +168,16 @@ Tambahkan store kanonis per sesi dan kontrak envelope `{id,text}` untuk pengirim
 
 Hubungkan store dan manager supaya pengiriman online maupun offline masuk antrean sebelum transport write.
 
-- [ ] A/B/C offline tidak menulis ke socket. Sesudah handshake, manager hanya mengirim satu head. Echo dengan UUID dan teks cocok pada generation aktif menandai sent, melepas head, dan menambahkan satu incoming record dengan UUID UI tersendiri yang berkorelasi ke outgoing sebelum drain berikutnya (`QUE-01–02`).
-- [ ] Abaikan duplicate dan stale echo. Malformed, binary, oversized, foreign ID atau teks tidak cocok tidak mengubah head atau menambah bubble. Laporkan invalid frame secara nonfatal bila berguna (`QUE-03`).
-- [ ] Verifikasi build, UT-02 dan UT-09 dengan A/B/C, event invalid/current/stale, echo duplikat, dan satu snapshot konsisten per perubahan store.
+- [x] A/B/C offline tidak menulis ke socket. Sesudah handshake, manager hanya mengirim satu head. Echo dengan UUID dan teks cocok pada generation aktif menandai sent, melepas head, dan menambahkan satu incoming record dengan UUID UI tersendiri yang berkorelasi ke outgoing sebelum drain berikutnya (`QUE-01–02`).
+- [x] Abaikan duplicate dan stale echo. Malformed, binary, oversized, foreign ID atau teks tidak cocok tidak mengubah head atau menambah bubble. Laporkan invalid frame secara nonfatal bila berguna (`QUE-03`).
+- [x] Verifikasi build, UT-02 dan UT-09 dengan A/B/C, event invalid/current/stale, echo duplikat, dan satu snapshot konsisten per perubahan store.
 
-**Dependensi** T10, T11. **File** `Networking/ConnectionManager.swift`, `Storage/MessageStore.swift`, `ConnectionManagerDeliveryTests.swift`, `TestDoubles/MockTransport.swift`. **Ukuran** M, 4 file.
+**Dependensi** T10, T11. **File** `Networking/ConnectionManager.swift`, `Storage/MessageStore.swift`, `ConnectionManagerDeliveryTests.swift`, `ConnectionManagerTests.swift`, `TestDoubles/MockTransport.swift`. **Ukuran** M, 5 file.
 
 ### Checkpoint 4 — Pengiriman FIFO
 
-- [ ] UT-01–03 lulus, dengan core tests bebas jaringan. Invalid frame dan duplicate echo tidak mengubah queue.
-- [ ] Build consumer lulus. Review store kanonis, drain owner, dan single in-flight sebelum pengerjaan timeout/recovery.
+- [x] UT-01–03 lulus, dengan core tests bebas jaringan. Invalid frame dan duplicate echo tidak mengubah queue.
+- [x] Build consumer lulus. Review store kanonis, drain owner, dan single in-flight sebelum pengerjaan timeout/recovery.
 
 ## Fase 5 · Pemulihan pengiriman
 
@@ -185,36 +185,36 @@ Hubungkan store dan manager supaya pengiriman online maupun offline masuk antrea
 
 Tambahkan deadline echo 10 detik yang mencakup write macet dan pertahankan identitas head saat koneksi gagal.
 
-- [ ] Set in-flight dan token deadline sebelum handoff write. Callback ACK timer memeriksa token, generation, expected state dan ID; echo boleh tiba sebelum completion dan mengonfirmasi sekali (`NET-04–05`).
-- [ ] Disconnect, write failure atau deadline mengembalikan head ke queued dengan UUID lama dan memicu satu recovery. Write completion, echo terlambat dan timer yang dibatalkan tidak mengonfirmasi atau memindahkan head (`QUE-03`).
-- [ ] Verifikasi build dan UT-04/08 dengan synchronous/reentrant echo, hung write, missing echo, timeout, early echo dan late completion/ACK. Cek head lama dikirim kembali lebih dahulu.
+- [x] Set in-flight dan token deadline sebelum handoff write. Callback ACK timer memeriksa token, generation, expected state dan ID; echo boleh tiba sebelum completion dan mengonfirmasi sekali (`NET-04–05`).
+- [x] Disconnect, write failure atau deadline mengembalikan head ke queued dengan UUID lama dan memicu satu recovery. Write completion, echo terlambat dan timer yang dibatalkan tidak mengonfirmasi atau memindahkan head (`QUE-03`).
+- [x] Verifikasi build dan UT-04/08 dengan synchronous/reentrant echo, hung write, missing echo, timeout, early echo dan late completion/ACK. Cek head lama dikirim kembali lebih dahulu.
 
-**Dependensi** T12. **File** `Networking/ConnectionManager.swift`, `Storage/MessageStore.swift`, `ConnectionManagerDeliveryTests.swift`, `TestDoubles/MockTransport.swift`. **Ukuran** M, 4 file.
+**Dependensi** T12. **File** `Networking/ConnectionManager.swift`, `Networking/WebSocketTransport.swift`, `Networking/StarscreamTransport.swift`, `ConnectionManagerDeliveryTests.swift`, `TestDoubles/MockTransport.swift`. **Ukuran** M, 5 file.
 
 ### T14 — Pulihkan queue setelah retry habis
 
 Sambungkan exhaustion dan manual Retry ke delivery status tanpa mengubah ID dan urutan.
 
-- [ ] Exhaustion menandai semua pending failed. Send valid berikutnya masuk failed jika ada slot. Send dalam failed tidak mengatur ulang budget atau memulai socket (`QUE-04`).
-- [ ] Manual Retry dari failed mengembalikan pending ke queued dalam urutan semula, mengatur counter ke nol dan memulai satu attempt langsung. Retry ganda saat connecting/reconnecting/connected diabaikan (`NET-03`, `NET-05`).
-- [ ] Verifikasi build, UT-06 dan bagian duplicate Retry UT-07. Amati status queue dan jumlah socket sebelum serta sesudah Retry.
+- [x] Exhaustion menandai semua pending failed. Send valid berikutnya masuk failed jika ada slot. Send dalam failed tidak mengatur ulang budget atau memulai socket (`QUE-04`).
+- [x] Manual Retry dari failed mengembalikan pending ke queued dalam urutan semula, mengatur counter ke nol dan memulai satu attempt langsung. Retry ganda saat connecting/reconnecting/connected diabaikan (`NET-03`, `NET-05`).
+- [x] Verifikasi build, UT-06 dan bagian duplicate Retry UT-07. Amati status queue dan jumlah socket sebelum serta sesudah Retry.
 
-**Dependensi** T13. **File** `Networking/ConnectionManager.swift`, `Storage/MessageStore.swift`, `ConnectionManagerDeliveryTests.swift`. **Ukuran** M, 3 file.
+**Dependensi** T13. **File** `Networking/ConnectionManager.swift`, `Storage/MessageStore.swift`, `ConnectionManagerManualRetryTests.swift`, `MessageStoreTests.swift`. **Ukuran** M, 4 file.
 
 ### T15 — Buktikan kesehatan generation
 
 Gunakan matching echo atau idle stabil untuk memulihkan budget dan memberi health proof pada generation yang sedang aktif.
 
-- [ ] Matching echo langsung reset counter dan membuktikan health. Jika connected dengan queue dan in-flight kosong, idle penuh 10 detik dapat melakukan hal yang sama. Handshake saja tidak mengubah keduanya (`NET-03`).
-- [ ] Enqueue atau drain menginvalidasi stability window sebelum efek transport; saat kembali idle, mulai timer 10 detik baru. Timer lama pada generation yang sama, duplicate handshake, disconnect, dan replacement tidak dapat mengubah state/timer aktif (`NET-05`).
-- [ ] Verifikasi build dan UT-05/07 dengan fake scheduler yang memicu timer lama saat timer pengganti aktif, serta skenario immediate flapping dan no-echo hingga exhausted.
+- [x] Matching echo langsung reset counter dan membuktikan health. Jika connected dengan queue dan in-flight kosong, idle penuh 10 detik dapat melakukan hal yang sama. Handshake saja tidak mengubah keduanya (`NET-03`).
+- [x] Enqueue atau drain menginvalidasi stability window sebelum efek transport; saat kembali idle, mulai timer 10 detik baru. Timer lama pada generation yang sama, duplicate handshake, disconnect, dan replacement tidak dapat mengubah state/timer aktif (`NET-05`).
+- [x] Verifikasi build dan UT-05/07 dengan fake scheduler yang memicu timer lama saat timer pengganti aktif, serta skenario immediate flapping dan no-echo hingga exhausted.
 
-**Dependensi** T14. **File** `Networking/ConnectionManager.swift`, `ConnectionManagerRecoveryTests.swift`, `TestDoubles/FakeScheduler.swift` bila perlu. **Ukuran** M, hingga 3 file.
+**Dependensi** T14. **File** `Networking/ConnectionManager.swift`, `Storage/MessageStore.swift`, `ConnectionManagerRecoveryTests.swift`, `ConnectionManagerTests.swift`. **Ukuran** M, 4 file.
 
 ### Checkpoint 5 — Pemulihan pengiriman
 
-- [ ] UT-04/05/06/08 dan kasus duplicate Retry/handshake UT-07 lulus. Loop no-echo berhenti setelah budget habis.
-- [ ] Build consumer lulus. Review invalidasi token sebelum cancel, generation sebelum close, dan satu owner untuk drain.
+- [x] UT-04/05/06/08 dan kasus duplicate Retry/handshake UT-07 lulus. Loop no-echo berhenti setelah budget habis.
+- [x] Build consumer lulus. Review invalidasi token sebelum cancel, generation sebelum close, dan satu owner untuk drain.
 
 ## Fase 6 · Sesi dan tampilan pesan
 

@@ -97,7 +97,7 @@ final class ConnectionManagerTests: XCTestCase {
         staleCallback(.terminated(.closed(code: 1000)))
 
         XCTAssertEqual(states, [.connecting, .connected, .reconnecting(attempt: 1)])
-        XCTAssertEqual(scheduler.jobs.map(\.deadline), [10, 1])
+        XCTAssertEqual(scheduler.jobs.filter { !$0.cancelled && !$0.fired }.map(\.deadline), [1])
         XCTAssertEqual(session.transports.count, 1)
         XCTAssertEqual(transport.disconnectCount, 1)
         XCTAssertTrue(scheduler.jobs[0].cancelled)
@@ -157,7 +157,8 @@ final class ConnectionManagerTests: XCTestCase {
         var manager: ConnectionManager? = ConnectionManager(
             url: url,
             makeTransport: { _ in transport },
-            scheduler: scheduler
+            scheduler: scheduler,
+            store: MessageStore()
         )
         let isReleased = { [weak manager] in manager == nil }
 
@@ -279,7 +280,9 @@ final class ConnectionManagerTests: XCTestCase {
         let url = try XCTUnwrap(URL(string: "ws://127.0.0.1:8080"))
         let factory = TransportFactory()
         let scheduler = FakeScheduler()
-        let manager = ConnectionManager(url: url, makeTransport: factory.make, scheduler: scheduler)
+        let manager = ConnectionManager(
+            url: url, makeTransport: factory.make, scheduler: scheduler, store: MessageStore()
+        )
         return Session(manager: manager, factory: factory, scheduler: scheduler)
     }
 }
