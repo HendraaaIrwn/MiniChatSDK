@@ -323,9 +323,9 @@ Hubungkan manager dengan lifecycle app dan pastikan sesi selesai hanya pada penu
 
 Buat README reviewer-first dalam bahasa Inggris. Satukan bukti P0 yang telah diperoleh dan jalur demo 3–5 menit.
 
-- [ ] Quick start berisi tool/version aktual, `npm ci`/`npm start`, project/scheme/destination, endpoint dan hasil yang diharapkan, dua metode publik beserta error handling, serta cara mendemokan recovery/FIFO/Retry (`DOC-01`).
-- [ ] Catat MVVM, kompatibilitas/dependency pin, semantics echo, budget/reset dan health proof, in-memory queue, risiko server duplicate/half-open, frame cap yang tersedia di adapter, keterbatasan lifecycle dan perbaikan terurut (`DOC-02`).
-- [ ] Verifikasi panduan terhadap output aktual XCTest UT-01–12, hasil lint/format, MT-01–09, pemisahan compile/runtime dan versi/revisi tools. Siapkan rekap pass/fail/not run agar bisa dilengkapi dari clean clone.
+- [x] Quick start berisi tool/version aktual, `npm ci`/`npm start`, project/scheme/destination, endpoint dan hasil yang diharapkan, dua metode publik beserta error handling, serta cara mendemokan recovery/FIFO/Retry (`DOC-01`).
+- [x] Catat MVVM, kompatibilitas/dependency pin, semantics echo, budget/reset dan health proof, in-memory queue, risiko server duplicate/half-open, frame cap yang tersedia di adapter, keterbatasan lifecycle dan perbaikan terurut (`DOC-02`).
+- [x] Verifikasi panduan terhadap 46 XCTest, hasil lint/format, bukti MT-01–09 dan hasil replay command. README membedakan build/link iOS 12 yang terblokir, runtime iOS 12 yang belum diuji, dan verifikasi clean clone pada T25.
 
 **Dependensi** T22, T23. **File** `README.md`. **Ukuran** XS, 1 file.
 
