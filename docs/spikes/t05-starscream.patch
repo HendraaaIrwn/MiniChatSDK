@@ -8,11 +8,11 @@
 +        .package(url: "https://github.com/daltoniam/Starscream.git", exact: "4.0.8")
 +    ],
      targets: [
--        .target(name: "MiniChatSDK"),
-+        .target(name: "MiniChatSDK", dependencies: ["Starscream"]),
-         .testTarget(name: "MiniChatSDKTests", dependencies: ["MiniChatSDK"])
+-        .target(name: "MiniChatSDK")
++        .target(name: "MiniChatSDK", dependencies: ["Starscream"])
      ],
      swiftLanguageVersions: [.v5]
+ )
 --- a/Sources/MiniChatSDK/MiniChat.swift
 +++ b/Sources/MiniChatSDK/MiniChat.swift
 @@ -1,4 +1,6 @@

@@ -4,7 +4,7 @@
 
 - Local host: arm64, macOS 27.2.1 (26B131), Xcode 27.2 (27B52), Apple Swift 6.4.2.
 - Installed iOS simulator runtime: 27.2. The connected physical iPhone reported iOS 27.2.1. No iOS 12 device was discovered.
-- Apple lists iOS 15–27 as the deployment range for Xcode 27.2. The reference environment for T05 is Xcode 15.4 on macOS Sonoma 14.x, with deployment support for iOS 12–17.5. Access to a compatible Mac or runner remains unconfirmed. [Apple Xcode support matrix](https://developer.apple.com/xcode/system-requirements/)
+- Apple lists iOS 15–27 as the deployment range for Xcode 27.2. The reference environment for T05 is Xcode 15.4 on macOS Sonoma 14.x, with deployment support for iOS 12–17.5. The initial host lacked a compatible toolchain. The later VM run used macOS Sonoma 14.8.3 and Xcode 15.4 (15F31d). [Apple Xcode support matrix](https://developer.apple.com/xcode/system-requirements/)
 - Inventory commands ran successfully: `sw_vers`, `uname -m`, `xcodebuild -version`, `swift --version`, `xcrun simctl list runtimes`, and `xcrun xcdevice list --timeout 3`.
 
 ## T02 · Bootstrap
@@ -19,7 +19,7 @@ Ponytail full was loaded before writing Swift. [Ponytail revision ebd8654](https
 - On local Xcode 27.2, a simulator build with the checked-in deployment setting failed because the supported simulator range starts at iOS 15.0.
 - A development-only simulator build used the command-line override `IPHONEOS_DEPLOYMENT_TARGET=15.0`. Build and link succeeded, and `simctl install` and `simctl launch` opened the SDK controller on iPhone 18 Pro, iOS 27.2. A screenshot confirmed the navigation title and SDK-owned label. Simulator signing is disabled in the project settings.
 - The example uses a single `UIWindowScene` on iOS 13+ after iOS 27 rejected an AppDelegate-only launch. The iOS 12 launch path uses `AppDelegate`. [Apple UIKit scene lifecycle](https://developer.apple.com/documentation/uikit/transitioning-to-the-uikit-scene-based-life-cycle)
-- Build/link at deployment target iOS 12 remains pending at T05. iOS 12 runtime remains untested.
+- T05 later verified build and link at deployment target iOS 12. iOS 12 runtime remains untested.
 
 ```bash
 xcodebuild -project Example/MiniChatExample.xcodeproj -list
@@ -45,15 +45,16 @@ A local two-client smoke check confirmed verbatim UTF-8 echo only to the sender,
 | Dependency review and resolution | Xcode resolved Starscream 4.0.8 at commit `c6bfd1af48efcc9a9ad203665db12375ba6b145a` in the spike checkout. The manifest declares Swift tools 5.3 and no Apple-platform dependency. Its conditional `swift-nio-zlib-support` entry is Linux-only. The license is Apache 2.0. |
 | Engine used | The probe passed `useCustomEngine: true`. Upstream selects `WSEngine` with `TCPTransport` on iOS 12 and later on this path. The probe kept Starscream's default security configuration. |
 | Simulator transport | Passed on iPhone 17e, iOS 27.2, Xcode 27.2, with the iOS 15 simulator build override. The app logged handshake, write completion, exact matching text echo, and local cancellation after disconnect. A temporary server close observer confirmed close code 1000. |
-| iOS 12 build and link | Pending. The local `generic/platform=iOS` build was attempted with deployment 12.0. Xcode 27.2 refused the 12.0 deployment target before compilation because its supported range starts at 15.0. |
+| iOS 12 build and link | Passed on the Sonoma VM with Xcode 15.4. Build settings, Mach-O and the app plist all reported iOS 12.0. [Build evidence](ios12-build-evidence.md). |
 | iOS 12 runtime | Not tested. No iOS 12 device was available. |
 
 [Starscream source and license at the resolved revision](https://github.com/daltoniam/Starscream/tree/c6bfd1af48efcc9a9ad203665db12375ba6b145a) · [Apple Xcode support matrix](https://developer.apple.com/xcode/system-requirements/)
 
-Replay the [spike patch](spikes/t05-starscream.patch) in a disposable checkout of the milestone branch. The patch adds the exact candidate to the package for the run and starts the probe from the SDK screen. The production package remains dependency-free pending the deployment gate.
+The manifest pins Starscream 4.0.8. The PRD scheduled the gate before feature expansion. The compatible VM became available later, so the iOS 12 build evidence was recorded after feature work had started.
+
+Verify the pinned manifest with Xcode 15.4 on Sonoma:
 
 ```bash
-git apply docs/spikes/t05-starscream.patch
 xcodebuild -project Example/MiniChatExample.xcodeproj -scheme MiniChatExample \
   -resolvePackageDependencies
 xcodebuild -project Example/MiniChatExample.xcodeproj -scheme MiniChatExample \
@@ -62,7 +63,7 @@ xcodebuild -project Example/MiniChatExample.xcodeproj -scheme MiniChatExample \
   -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
 ```
 
-Run the deployment commands on Xcode 15.4/Sonoma or another supported pairing. For the simulator transport replay, start T04 with `cd Server && npm ci && npm start`, build for an available iOS simulator, and launch the example. Use `log show` inside that simulator with the predicate `subsystem == "org.minichat.sdk.example" AND category == "TransportSpike"`. The successful probe displays “WebSocket spike passed.” Xcode 27.2 requires `IPHONEOS_DEPLOYMENT_TARGET=15.0` for this local simulator-only replay.
+For the original simulator transport replay, create a disposable checkout of commit `a180aba`, run `git apply docs/spikes/t05-starscream.patch` there, and start T04 with `cd Server && npm ci && npm start`, build for an available iOS simulator, and launch the example. Use `log show` inside that simulator with the predicate `subsystem == "org.minichat.sdk.example" AND category == "TransportSpike"`. The successful probe displays “WebSocket spike passed.” Xcode 27.2 requires `IPHONEOS_DEPLOYMENT_TARGET=15.0` for this local simulator-only replay.
 
 ## T06 · XCTest and quality tooling (2026-12-01 WIB)
 
