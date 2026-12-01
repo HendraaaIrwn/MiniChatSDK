@@ -1,0 +1,82 @@
+--- a/Package.swift
++++ b/Package.swift
+@@ -8,8 +8,11 @@
+     products: [
+         .library(name: "MiniChatSDK", targets: ["MiniChatSDK"])
+     ],
++    dependencies: [
++        .package(url: "https://github.com/daltoniam/Starscream.git", exact: "4.0.8")
++    ],
+     targets: [
+-        .target(name: "MiniChatSDK")
++        .target(name: "MiniChatSDK", dependencies: ["Starscream"])
+     ],
+     swiftLanguageVersions: [.v5]
+ )
+--- a/Sources/MiniChatSDK/MiniChat.swift
++++ b/Sources/MiniChatSDK/MiniChat.swift
+@@ -1,4 +1,6 @@
+ import UIKit
++import Starscream
++import os.log
+
+ public enum MiniChat {
+     @MainActor
+@@ -8,6 +10,8 @@
+ }
+
+ private final class MiniChatViewController: UIViewController {
++    private var socket: WebSocket?
++
+     override func viewDidLoad() {
+         super.viewDidLoad()
+
+@@ -21,10 +25,48 @@
+         label.adjustsFontForContentSizeCategory = true
+         label.translatesAutoresizingMaskIntoConstraints = false
+         view.addSubview(label)
++        runTransportProbe(label: label)
+
+         NSLayoutConstraint.activate([
+             label.centerXAnchor.constraint(equalTo: view.safeAreaLayoutGuide.centerXAnchor),
+             label.centerYAnchor.constraint(equalTo: view.safeAreaLayoutGuide.centerYAnchor)
+         ])
+     }
++
++    private func runTransportProbe(label: UILabel) {
++        guard let endpoint = URL(string: "ws://127.0.0.1:8080") else { return }
++
++        let log = OSLog(subsystem: "org.minichat.sdk.example", category: "TransportSpike")
++        let payload = #"{"id":"t05","text":"MiniChat echo"}"#
++        let socket = WebSocket(request: URLRequest(url: endpoint, timeoutInterval: 10), useCustomEngine: true)
++        self.socket = socket
++        var didMatchEcho = false
++        label.text = "WebSocket spike running"
++        socket.onEvent = { [weak socket, weak label] event in
++            switch event {
++            case .connected:
++                os_log("T05 handshake accepted", log: log)
++                socket?.write(string: payload) {
++                    os_log("T05 write completed", log: log)
++                }
++            case .text(let text) where text == payload:
++                didMatchEcho = true
++                os_log("T05 matching echo received", log: log)
++                socket?.disconnect()
++            case .cancelled where didMatchEcho:
++                label?.text = "WebSocket spike passed"
++                os_log("T05 local disconnect confirmed", log: log)
++            case .peerClosed where didMatchEcho:
++                break
++            case .disconnected where didMatchEcho:
++                break
++            case .error, .disconnected, .cancelled, .peerClosed:
++                label?.text = "WebSocket spike failed"
++                os_log("T05 transport failed", log: log, type: .error)
++            default:
++                break
++            }
++        }
++        socket.connect()
++    }
+ }
