@@ -83,8 +83,26 @@ swiftformat Sources Tests Example Package.swift --lint
 swiftlint lint --strict --config .swiftlint.yml
 ```
 
+## T07 · Public configuration (2026-12-01 WIB)
+
+- UT-11 passed in the `MiniChatSDK` XCTest scheme on iPhone 17e Simulator iOS 27.2. It verified the unconfigured error, accepted endpoints, rejected schemes/hosts/fragments/credentials/ports and relative URLs, preservation of the previous endpoint, and URL snapshots on distinct controllers.
+- The `MiniChatExample` consumer scheme built successfully. A disposable XCUITest harness on iPhone 18 Pro Simulator iOS 27.2 verified the default URL, the alert for an invalid scheme, retention of the input after dismissing the alert, and navigation to the SDK chat screen after correcting the URL.
+- XCTest, the example build, and the UI check used Xcode 27.2 with the simulator-only iOS 15 deployment override. SwiftLint strict and SwiftFormat lint passed. The iOS 12 deployment gate remains recorded under T05.
+
+## T08 · WebSocket transport adapter (2026-12-01 WIB)
+
+The SDK defines a main-actor transport contract. T09 wires the factory into the connection manager. The Starscream adapter creates a socket per instance, reports handshake and received frames, and funnels error, peer close, or unexpected cancellation into one terminal event. Intentional disconnect detaches the callback before closing. The adapter ignores vendor reconnect hints and leaves retry policy to the connection manager.
+
+Starscream 4.0.8 matches TLS schemes case-sensitively. The facade stores lowercase schemes so a valid uppercase `WSS` endpoint uses TLS. The adapter keeps Starscream's default certificate verification and leaves the host ATS configuration intact. [Upstream scheme detection and TLS trust at the reviewed revision](https://github.com/daltoniam/Starscream/tree/c6bfd1af48efcc9a9ad203665db12375ba6b145a/Sources)
+
+The regular package manifest pins Starscream 4.0.8 and compiles the adapter. The Xcode 15.4 Sonoma build verified the iOS 12 deployment target. See the [build evidence](ios12-build-evidence.md).
+
+The example built with the candidate linked, and the standard SDK test scheme passed UT-11. These checks used Xcode 27.2 and deployment override iOS 15 for the iOS 27.2 simulator. SwiftFormat lint and SwiftLint strict also passed.
+
+Four transport smoke checks ran on iPhone 18 Pro Simulator iOS 27.2 in the disposable candidate checkout. The adapter completed a real handshake and exact text echo against the T04 server, which observed a client close with code 1000. A controlled peer sent binary data followed by a close, yielding one invalid-frame event and one terminal event. A rejected HTTP upgrade yielded one error terminal event. A self-signed local TLS endpoint rejected the handshake and recorded `ERR_SSL_TLS_ALERT_CERTIFICATE_UNKNOWN`. No WebSocket upgrade occurred. Starscream did not deliver an immediate terminal event for that TLS failure during the observation, so the T09 connect deadline remains necessary.
+
 ## T11 · Message model, validation, and store (2026-12-01 WIB)
 
 M3 was built from the M2 tooling branch. The store keeps one append-only history and references pending messages by their history indices. It validates text and the encoded JSON frame before appending. Blank input, text beyond 2,000 Swift characters or 16 KiB, frames beyond 64 KiB, and enqueue with 100 pending entries are rejected without modifying the store. Failed entries count toward capacity.
 
-The `MiniChatSDK` scheme ran five tests with zero failures on iPhone 17e Simulator iOS 27.2 under Xcode 27.2. Four deterministic M3 tests covered exact Unicode round-trip, distinct UUIDs for repeated text, text/byte/frame boundaries, and queue capacity. The example consumer built successfully, and SwiftLint strict and SwiftFormat lint passed. The package tests used a local simulator deployment override of iOS 17, and the example used iOS 15. The iOS 12 deployment gate remains open.
+The `MiniChatSDK` scheme ran five tests with zero failures on iPhone 17e Simulator iOS 27.2 under Xcode 27.2. Four deterministic M3 tests covered exact Unicode round-trip, distinct UUIDs for repeated text, text/byte/frame boundaries, and queue capacity. The example consumer built successfully, and SwiftLint strict and SwiftFormat lint passed. The package tests used a local simulator deployment override of iOS 17, and the example used iOS 15. See T05 for the verified iOS 12 build and link and the separate runtime status.

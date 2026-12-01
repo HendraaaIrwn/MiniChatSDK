@@ -1,30 +1,70 @@
+import Darwin
 import UIKit
 
+/// Configure and create MiniChat screens on the main thread.
+@MainActor
 public enum MiniChat {
-    @MainActor
-    public static func makeChatViewController() -> UIViewController {
-        MiniChatViewController()
+    private static var configuredURL: URL?
+
+    /// Stores an absolute WebSocket endpoint for future screens.
+    /// Use `wss` for remote endpoints and `ws` for the local demo.
+    public static func configure(url: URL) throws {
+        guard var components = URLComponents(string: url.relativeString),
+              let scheme = components.scheme?.lowercased(),
+              scheme == "ws" || scheme == "wss",
+              let host = components.host, !host.isEmpty,
+              components.user == nil, components.password == nil,
+              components.fragment == nil,
+              let serialized = components.string,
+              let hostRange = components.rangeOfHost
+        else {
+            throw MiniChatConfigurationError.invalidURL
+        }
+
+        if serialized[hostRange.upperBound...].hasPrefix(":") {
+            guard let port = components.port, (1 ... 65535).contains(port) else {
+                throw MiniChatConfigurationError.invalidURL
+            }
+        }
+
+        if host.hasPrefix("["), host.hasSuffix("]") {
+            // Foundation accepts bracketed hosts without checking the IPv6 literal.
+            let address = host.dropFirst().dropLast().prefix { $0 != "%" }
+            var ipv6 = in6_addr()
+            guard inet_pton(AF_INET6, String(address), &ipv6) == 1 else {
+                throw MiniChatConfigurationError.invalidURL
+            }
+        }
+
+        // Starscream 4.0.8 identifies TLS schemes with a case-sensitive comparison.
+        components.scheme = scheme
+        guard let normalizedURL = components.url else {
+            throw MiniChatConfigurationError.invalidURL
+        }
+
+        configuredURL = normalizedURL
+    }
+
+    /// Creates an independent chat screen using the current endpoint.
+    public static func makeChatViewController() throws -> UIViewController {
+        guard let configuredURL else {
+            throw MiniChatConfigurationError.notConfigured
+        }
+
+        return ChatViewController(url: configuredURL)
     }
 }
 
-private final class MiniChatViewController: UIViewController {
-    override func viewDidLoad() {
-        super.viewDidLoad()
+enum MiniChatConfigurationError: LocalizedError {
+    case invalidURL
+    case notConfigured
 
-        title = "MiniChat"
-        view.backgroundColor = .white
-
-        let label = UILabel()
-        label.text = "MiniChatSDK"
-        label.textColor = .black
-        label.font = .preferredFont(forTextStyle: .headline)
-        label.adjustsFontForContentSizeCategory = true
-        label.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(label)
-
-        NSLayoutConstraint.activate([
-            label.centerXAnchor.constraint(equalTo: view.safeAreaLayoutGuide.centerXAnchor),
-            label.centerYAnchor.constraint(equalTo: view.safeAreaLayoutGuide.centerYAnchor)
-        ])
+    var errorDescription: String? {
+        switch self {
+        case .invalidURL:
+            "Enter a valid WebSocket URL starting with ws:// or wss://."
+        case .notConfigured:
+            "Configure a WebSocket endpoint before opening MiniChat."
+        }
     }
 }

@@ -108,9 +108,10 @@ Siapkan jalur pengujian iOS dan konfigurasi minimal SwiftLint serta Nick Lockwoo
 
 Buat dua metode throwing main-thread pada `MiniChat` dan endpoint screen minimal yang memanggilnya.
 
-- [ ] `configure(url:)` menyimpan URL absolut `ws`/`wss` tanpa side effect jaringan. URL tanpa host, fragment, kredensial, port invalid yang terdeteksi, atau input salah ditolak dan konfigurasi valid sebelumnya dipertahankan (`API-01–02`).
-- [ ] Factory sebelum configure melempar error recoverable. Tiap controller mendapat snapshot konfigurasi sendiri. Example menyediakan URL default yang dapat diedit, Open Chat, dan alert host (`API-01–03`, `EX-01`).
-- [ ] Verifikasi UT-11 di main thread pada simulator, build consumer, serta push/present dan alert invalid URL dari host. Ulangi verifikasi kemandirian graph setelah wiring sesi nyata.
+- [x] `configure(url:)` menyimpan URL absolut `ws`/`wss` tanpa side effect jaringan. URL tanpa host, fragment, kredensial, port invalid yang terdeteksi, atau input salah ditolak dan konfigurasi valid sebelumnya dipertahankan (`API-01–02`).
+- [x] Factory sebelum configure melempar error recoverable. Tiap controller mendapat snapshot konfigurasi sendiri. Example menyediakan URL default yang dapat diedit, Open Chat, dan alert host (`API-01–03`, `EX-01`).
+- [x] Verifikasi UT-11 di main thread pada simulator, build consumer, serta push/present dan alert invalid URL dari host. [Bukti UT-11 dan alur host](../docs/compatibility.md#t07--public-configuration-2026-12-01-wib).
+- [ ] Ulangi verifikasi kemandirian graph setelah wiring sesi nyata.
 
 **Dependensi** T06. **File** `Sources/MiniChatSDK/MiniChat.swift`, `Chat/ChatViewController.swift`, `Example/MiniChatExample/EndpointViewController.swift`, `Tests/MiniChatSDKTests/MiniChatTests.swift`. **Ukuran** M, 4 file.
 
@@ -118,9 +119,11 @@ Buat dua metode throwing main-thread pada `MiniChat` dan endpoint screen minimal
 
 Isolasi hasil spike di balik kontrak transport injectable. Gunakan ulang server dan kode transport yang terbukti pada M1.
 
-- [ ] Factory membuat socket baru per attempt. Adapter memetakan handshake, teks, binary/invalid, error dan close ke event internal. Saran reconnect vendor tetap melewati kebijakan manager (`NET-01`, `ARC-01–02`).
-- [ ] Pertahankan TLS trust default, I/O asynchronous, dan log tanpa isi pesan atau credentials. SDK tidak mengubah ATS host.
-- [ ] Verifikasi build consumer dan smoke real handshake/write/echo/close pada server T04. Periksa default trust dengan review adapter serta cek kegagalan sertifikat tak tepercaya pada endpoint uji terkontrol bila diperlukan untuk bukti.
+- [x] Adapter memiliki satu socket per instans dan dapat dibuat melalui kontrak factory. Wiring per attempt masuk T09. Adapter memetakan handshake, teks, binary/invalid, error dan close ke event internal. Saran reconnect vendor tetap melewati kebijakan manager (`NET-01`, `ARC-01–02`).
+- [x] Pertahankan TLS trust default, I/O asynchronous, dan log tanpa isi pesan atau credentials. SDK tidak mengubah ATS host.
+- [x] Verifikasi build consumer dan smoke real handshake/write/echo/close pada server T04. Periksa default trust dengan review adapter serta cek kegagalan sertifikat tak tepercaya pada endpoint uji terkontrol bila diperlukan untuk bukti.
+
+- [x] Manifest reguler mengaktifkan adapter Starscream 4.0.8. Build/link target iOS 12 lulus pada Xcode 15.4. [Bukti gate](../docs/ios12-build-evidence.md)
 
 **Dependensi** T05, T06. **File** `Networking/WebSocketTransport.swift`, `Networking/StarscreamTransport.swift` atau adapter dependency yang lulus gate. **Ukuran** S, 2 file.
 
