@@ -156,3 +156,9 @@ The package suite passed 23 XCTest cases on iPhone 17e Simulator iOS 27.2, inclu
 A current socket generation earns health proof and restores the retry budget after a matching echo or a continuous 10-second idle window. Accepted enqueue cancels the idle timer before publishing the store snapshot. Starting a write also invalidates any idle window. After an echo empties the queue, the manager registers a fresh window before publishing the acknowledgement snapshot. A timer callback must match the active generation and token, with no pending head or ACK deadline.
 
 The package scheme passed 27 XCTest cases on iPhone 17e Simulator iOS 27.2. UT-05 and the applicable UT-07 cases verified early and late timer callbacks, duplicate handshake, cancelled idle-window replacement, reset after matching echo or full idle, and exhaustion during repeated handshakes and missing echoes. The example built successfully, and SwiftLint strict and SwiftFormat lint passed.
+
+## T16 · Suspend and resume recovery (2026-12-01 WIB)
+
+The manager saves why an active session was suspended before invalidating its transport and timers. In-flight delivery returns to the queue with the same UUID. Foreground consumes the saved reason once. A previously proven generation gets one immediate connection attempt, and its successor starts unproven. Interrupted attempts use the remaining automatic budget, while an unstarted retry resumes with its full original delay. An interrupted fifth retry enters failed on foreground and preserves the pending queue.
+
+The package suite ran 34 XCTest cases with zero failures on iPhone 17e Simulator iOS 27.2. Seven lifecycle tests covered UT-12 and the manager-level termination portion of UT-07, including both fifth-attempt interruption cases, repeated lifecycle calls, and stop during suspension. Example build, SwiftLint strict, and SwiftFormat lint passed. UIKit notification and navigation integration remains in T23.
