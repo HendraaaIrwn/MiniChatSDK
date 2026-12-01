@@ -2,14 +2,14 @@ import UIKit
 
 final class ChatViewController: UIViewController {
     let url: URL
-    let viewModel: ChatViewModel?
+    let viewModel: ChatViewModel
     let tableView = UITableView(frame: .zero, style: .plain)
 
     private var messages: [ChatMessage] = []
     private var didStart = false
     private var didScrollToInitialMessage = false
 
-    init(url: URL, viewModel: ChatViewModel?) {
+    init(url: URL, viewModel: ChatViewModel) {
         self.url = url
         self.viewModel = viewModel
         super.init(nibName: nil, bundle: nil)
@@ -42,10 +42,8 @@ final class ChatViewController: UIViewController {
             tableView.bottomAnchor.constraint(equalTo: safeArea.bottomAnchor)
         ])
 
-        if let viewModel {
-            viewModel.onSnapshot = { [weak self] snapshot in self?.render(snapshot) }
-            render(viewModel.snapshot)
-        }
+        viewModel.onSnapshot = { [weak self] snapshot in self?.render(snapshot) }
+        render(viewModel.snapshot)
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -53,7 +51,7 @@ final class ChatViewController: UIViewController {
         guard !didStart else { return }
 
         didStart = true
-        viewModel?.start()
+        viewModel.start()
     }
 
     override func viewDidLayoutSubviews() {
