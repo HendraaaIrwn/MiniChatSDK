@@ -15,8 +15,6 @@ git clone https://github.com/HendraaaIrwn/MiniChatSDK.git
 cd MiniChatSDK
 ```
 
-While the M12 PR is open, run `git switch --track origin/docs/m12-reviewer-guide`. Once this guide is on the default branch, start from the default checkout.
-
 ```bash
 (cd Server && npm ci && npm start)
 ```
