@@ -19,6 +19,13 @@ enum ChatStyle {
     static let warningText = color(light: 0x92400E, dark: 0xFCD34D)
     static let errorText = color(light: 0xB91C1C, dark: 0xFCA5A5)
 
+    static func borderColor(_ color: UIColor, for traits: UITraitCollection) -> CGColor {
+        if #available(iOS 13.0, *) {
+            return color.resolvedColor(with: traits).cgColor
+        }
+        return color.cgColor
+    }
+
     private static func color(light: UInt32, dark: UInt32) -> UIColor {
         if #available(iOS 13.0, *) {
             return UIColor { traits in

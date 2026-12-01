@@ -3,6 +3,14 @@ import UIKit
 final class ChatInputBar: UIView, UITextViewDelegate {
     var onDraftChange: ((String) -> Void)?
     var onSend: (() -> Void)?
+    var usesCompactSpacing = false {
+        didSet {
+            topInset?.constant = usesCompactSpacing ? 1 : 6
+            bottomInset?.constant = usesCompactSpacing ? -2 : -8
+            updateValidationVisibility()
+        }
+    }
+
     var isEditing: Bool {
         input.isFirstResponder
     }
@@ -14,12 +22,15 @@ final class ChatInputBar: UIView, UITextViewDelegate {
     private let sendCircle = UIView()
     private let validationLabel = UILabel()
     private var inputHeight: NSLayoutConstraint?
+    private var topInset: NSLayoutConstraint?
+    private var bottomInset: NSLayoutConstraint?
     private var canSendDraft = false
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         configureViews()
         installConstraints()
+        updateTextStyle()
         updateAppearance()
     }
 
@@ -35,7 +46,7 @@ final class ChatInputBar: UIView, UITextViewDelegate {
         placeholder.isHidden = input.text?.isEmpty == false
         canSendDraft = snapshot.canSend
         validationLabel.text = snapshot.validationMessage
-        validationLabel.isHidden = snapshot.validationMessage == nil
+        updateValidationVisibility()
         updateSendState()
     }
 
@@ -49,14 +60,22 @@ final class ChatInputBar: UIView, UITextViewDelegate {
         updateAppearance()
     }
 
+    private func updateValidationVisibility() {
+        validationLabel.isHidden = usesCompactSpacing || validationLabel.text == nil
+    }
+
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
-        inputHeight?.constant = preferredInputHeight
+        updateTextStyle()
         updateAppearance()
     }
 
-    private var preferredInputHeight: CGFloat {
-        ceil(max(50, 2 * (input.font?.lineHeight ?? 20) + 12))
+    private func updateTextStyle() {
+        let font = UIFont.preferredFont(forTextStyle: .body, compatibleWith: traitCollection)
+        input.font = font
+        placeholder.font = font
+        let lines: CGFloat = traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? 1 : 2
+        inputHeight?.constant = ceil(max(50, lines * font.lineHeight + 2 * input.textContainerInset.top))
     }
 
     private func configureViews() {
@@ -67,8 +86,6 @@ final class ChatInputBar: UIView, UITextViewDelegate {
 
         input.backgroundColor = .clear
         input.textColor = ChatStyle.textPrimary
-        input.font = .preferredFont(forTextStyle: .body)
-        input.adjustsFontForContentSizeCategory = true
         input.textContainerInset = UIEdgeInsets(top: 6, left: 0, bottom: 6, right: 0)
         input.textContainer.lineFragmentPadding = 0
         input.accessibilityLabel = "Message"
@@ -76,14 +93,13 @@ final class ChatInputBar: UIView, UITextViewDelegate {
 
         placeholder.text = "Message…"
         placeholder.textColor = ChatStyle.placeholder
-        placeholder.font = .preferredFont(forTextStyle: .body)
-        placeholder.adjustsFontForContentSizeCategory = true
         placeholder.isAccessibilityElement = false
         placeholder.isUserInteractionEnabled = false
 
         sendCircle.layer.cornerRadius = 18
         sendCircle.isUserInteractionEnabled = false
         sendButton.accessibilityLabel = "Send message"
+        sendButton.accessibilityHint = "Adds the message to the outgoing queue."
         sendButton.isEnabled = false
         if #available(iOS 13.0, *) {
             let config = UIImage.SymbolConfiguration(pointSize: 16, weight: .semibold)
@@ -114,18 +130,24 @@ final class ChatInputBar: UIView, UITextViewDelegate {
             view.translatesAutoresizingMaskIntoConstraints = false
         }
 
-        let inputHeight = input.heightAnchor.constraint(equalToConstant: preferredInputHeight)
+        let inputHeight = input.heightAnchor.constraint(equalToConstant: 50)
+        inputHeight.priority = .defaultHigh
         self.inputHeight = inputHeight
+        let topInset = stack.topAnchor.constraint(equalTo: topAnchor, constant: 6)
+        let bottomInset = stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8)
+        self.topInset = topInset
+        self.bottomInset = bottomInset
         NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: topAnchor, constant: 6),
+            topInset,
             stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
             stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
-            stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8),
+            bottomInset,
             input.topAnchor.constraint(equalTo: pill.topAnchor, constant: 2),
             input.bottomAnchor.constraint(equalTo: pill.bottomAnchor, constant: -2),
             input.leadingAnchor.constraint(equalTo: pill.leadingAnchor, constant: 16),
             input.trailingAnchor.constraint(equalTo: sendButton.leadingAnchor, constant: -4),
             inputHeight,
+            pill.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
             placeholder.leadingAnchor.constraint(equalTo: input.leadingAnchor),
             placeholder.trailingAnchor.constraint(lessThanOrEqualTo: input.trailingAnchor),
             placeholder.topAnchor.constraint(equalTo: input.topAnchor, constant: input.textContainerInset.top),
@@ -141,11 +163,7 @@ final class ChatInputBar: UIView, UITextViewDelegate {
     }
 
     private func updateAppearance() {
-        if #available(iOS 13.0, *) {
-            pill.layer.borderColor = ChatStyle.composerBorder.resolvedColor(with: traitCollection).cgColor
-        } else {
-            pill.layer.borderColor = ChatStyle.composerBorder.cgColor
-        }
+        pill.layer.borderColor = ChatStyle.borderColor(ChatStyle.composerBorder, for: traitCollection)
         sendCircle.backgroundColor = sendButton.isEnabled ? ChatStyle.actionFill : ChatStyle.disabledFill
         let glyph = sendButton.isEnabled ? ChatStyle.actionGlyph : ChatStyle.disabledGlyph
         sendButton.tintColor = glyph

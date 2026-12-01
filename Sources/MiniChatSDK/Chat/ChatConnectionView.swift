@@ -4,6 +4,7 @@ final class ChatConnectionView: UIStackView {
     private let stateRow = UIStackView()
     private let stateLabel = UILabel()
     private let noticeLabel = UILabel()
+    private let validationLabel = UILabel()
     private let retryButton = UIButton(type: .system)
     private let spinner: UIActivityIndicatorView = {
         if #available(iOS 13.0, *) {
@@ -31,13 +32,15 @@ final class ChatConnectionView: UIStackView {
         rowHeight.priority = .defaultHigh
         rowHeight.isActive = true
 
-        for label in [stateLabel, noticeLabel] {
+        for label in [stateLabel, noticeLabel, validationLabel] {
             label.font = .preferredFont(forTextStyle: .footnote)
             label.adjustsFontForContentSizeCategory = true
             label.numberOfLines = 0
         }
         noticeLabel.textColor = ChatStyle.errorText
         noticeLabel.isHidden = true
+        validationLabel.textColor = ChatStyle.errorText
+        validationLabel.isHidden = true
 
         spinner.color = ChatStyle.textSecondary
         spinner.hidesWhenStopped = true
@@ -45,6 +48,7 @@ final class ChatConnectionView: UIStackView {
         spinner.stopAnimating()
 
         retryButton.setTitle("Retry", for: .normal)
+        retryButton.accessibilityHint = "Reconnects and resumes delivery of pending messages."
         retryButton.tintColor = ChatStyle.textPrimary
         retryButton.titleLabel?.font = .preferredFont(forTextStyle: .footnote)
         retryButton.titleLabel?.adjustsFontForContentSizeCategory = true
@@ -62,6 +66,7 @@ final class ChatConnectionView: UIStackView {
         }
         addArrangedSubview(stateRow)
         addArrangedSubview(noticeLabel)
+        addArrangedSubview(validationLabel)
     }
 
     @available(*, unavailable)
@@ -79,6 +84,13 @@ final class ChatConnectionView: UIStackView {
             noticeLabel.text = notice
             noticeLabel.isHidden = notice == nil
         }
+    }
+
+    func renderDraftValidation(_ message: String?) {
+        guard validationLabel.text != message else { return }
+
+        validationLabel.text = message
+        validationLabel.isHidden = message == nil
     }
 
     private func renderState(reconnectAttempt: Int?) {
@@ -125,6 +137,7 @@ final class ChatEmptyStateView: UIView {
 
         let title = UILabel()
         title.text = "No messages yet"
+        title.accessibilityTraits.insert(.header)
         title.font = .preferredFont(forTextStyle: .headline)
         title.textColor = ChatStyle.textPrimary
 

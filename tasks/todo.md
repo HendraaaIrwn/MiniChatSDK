@@ -296,9 +296,9 @@ Render strip status, empty state, dan nonfatal feedback dari snapshot sesi yang 
 
 Lengkapi aksesibilitas dan tampilan adaptif dengan token yang sama pada semua komponen chat.
 
-- [ ] Dynamic Type tidak memotong pesan/composer pada ukuran besar; VoiceOver menyampaikan arah/konten/delivery dan memberi label input, Send, Retry serta status. Target sentuh minimum 44×44 pt dan state punya label teks (`UI-08`).
-- [ ] Terapkan light/dark pada iOS 13+ dan fallback light pada iOS 12, refresh warna `CGColor` border saat trait berubah, dan jaga kontras teks normal ≥4,5:1 terhadap surface (`UI-09`).
-- [ ] Verifikasi build dan MT-09 untuk light/dark, Dynamic Type besar, VoiceOver, compact/larger display, portrait dan landscape; catat hasil fallback iOS 12 sesuai bukti build atau perangkat.
+- [x] Dynamic Type menyesuaikan ukuran bubble dan composer. Struktur aksesibilitas mengekspos arah, isi dan status pesan, serta label input, Send, Retry dan koneksi. Target Send dan Retry minimal 44×44 pt (`UI-08`).
+- [x] Warna light/dark pada iOS 13+ dan fallback light pada iOS 12 tersedia di kode. Border diperbarui saat trait berubah. Kontras teks normal lulus ambang 4,5:1 (`UI-09`).
+- [ ] Selesaikan verifikasi perangkat untuk MT-09 dengan VoiceOver aktif dan runtime iOS 12. Build reguler, pemeriksaan struktur aksesibilitas, serta skenario light/dark dan Dynamic Type terbesar sudah diuji di simulator compact/larger, portrait dan landscape. Toolchain lokal menolak target iOS 12.
 
 **Dependensi** T19, T20, T21. **File** `Chat/ChatStyle.swift`, `Chat/MessageCell.swift`, `Chat/ChatInputBar.swift`, `Chat/ChatViewController.swift`. **Ukuran** M, 4 file.
 

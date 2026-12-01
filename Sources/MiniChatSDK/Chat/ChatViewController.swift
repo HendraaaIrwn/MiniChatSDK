@@ -12,11 +12,15 @@ final class ChatViewController: UIViewController {
 
     private let inputBar = ChatInputBar()
     private let connectionView = ChatConnectionView()
+    private let connectionPanel = UIScrollView()
     private let emptyStateView = ChatEmptyStateView()
-    private var sizingCell = MessageCell(style: .default, reuseIdentifier: nil)
+    private let sizingCell = MessageCell(style: .default, reuseIdentifier: nil)
     private var rowHeights: [Int: CGFloat] = [:]
     private var measuredWidth: CGFloat = 0
     private var inputBottomConstraint: NSLayoutConstraint?
+    private var regularContentConstraints: [NSLayoutConstraint] = []
+    private var compactContentConstraints: [NSLayoutConstraint] = []
+    private var usesCompactComposer = false
     private var keyboardFrame: CGRect?
     private var pendingViewport: Viewport?
     private var isViewportUpdateScheduled = false
@@ -47,7 +51,6 @@ final class ChatViewController: UIViewController {
         view.backgroundColor = ChatStyle.canvas
         tableView.backgroundColor = ChatStyle.canvas
         tableView.separatorStyle = .none
-        tableView.rowHeight = UITableView.automaticDimension
         // Measure with the cell's own constraints so UIKit does not correct estimated offsets.
         tableView.estimatedRowHeight = 0
         tableView.keyboardDismissMode = .onDrag
@@ -58,15 +61,7 @@ final class ChatViewController: UIViewController {
         tableView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(tableView)
 
-        let safeArea = view.safeAreaLayoutGuide
-        let tableTop = viewModel.map { setupConnectionView(for: $0) } ?? safeArea.topAnchor
-        let tableBottom = viewModel.map { setupComposer(for: $0) } ?? safeArea.bottomAnchor
-        NSLayoutConstraint.activate([
-            tableView.topAnchor.constraint(equalTo: tableTop),
-            tableView.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor),
-            tableView.trailingAnchor.constraint(equalTo: safeArea.trailingAnchor),
-            tableView.bottomAnchor.constraint(equalTo: tableBottom)
-        ])
+        setupContentLayout()
 
         if let viewModel {
             viewModel.onSnapshot = { [weak self] snapshot in self?.render(snapshot) }
@@ -87,6 +82,7 @@ final class ChatViewController: UIViewController {
         if measuredWidth != tableView.bounds.width {
             rememberViewport()
             measuredWidth = tableView.bounds.width
+            sizingCell.applyTextStyle(for: tableView.traitCollection)
             rowHeights.removeAll()
             tableView.reloadData()
         }
@@ -94,6 +90,7 @@ final class ChatViewController: UIViewController {
             inputBottomConstraint.constant = -keyboardLift
             view.setNeedsLayout()
         }
+        updateComposerLayout(keyboardLift: keyboardLift)
         scheduleViewportUpdate()
     }
 
@@ -110,11 +107,12 @@ final class ChatViewController: UIViewController {
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
-        guard previousTraitCollection?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory
+        guard isViewLoaded,
+              previousTraitCollection?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory
         else { return }
 
         rememberViewport()
-        sizingCell = MessageCell(style: .default, reuseIdentifier: nil)
+        sizingCell.applyTextStyle(for: traitCollection)
         rowHeights.removeAll()
         tableView.reloadData()
     }
@@ -169,42 +167,6 @@ final class ChatViewController: UIViewController {
         }
     }
 
-    private func setupComposer(for viewModel: ChatViewModel) -> NSLayoutYAxisAnchor {
-        inputBar.onDraftChange = { [weak viewModel] draft in viewModel?.updateDraft(draft) }
-        inputBar.onSend = { [weak viewModel] in viewModel?.send() }
-        inputBar.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(inputBar)
-
-        let safeArea = view.safeAreaLayoutGuide
-        let bottom = inputBar.bottomAnchor.constraint(equalTo: safeArea.bottomAnchor)
-        inputBottomConstraint = bottom
-        NSLayoutConstraint.activate([
-            inputBar.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor),
-            inputBar.trailingAnchor.constraint(equalTo: safeArea.trailingAnchor),
-            bottom
-        ])
-
-        let center = NotificationCenter.default
-        for name in [UIResponder.keyboardWillChangeFrameNotification, UIResponder.keyboardWillHideNotification] {
-            center.addObserver(self, selector: #selector(updateKeyboard(_:)), name: name, object: nil)
-        }
-        return inputBar.topAnchor
-    }
-
-    private func setupConnectionView(for viewModel: ChatViewModel) -> NSLayoutYAxisAnchor {
-        connectionView.onRetry = { [weak viewModel] in viewModel?.retry() }
-        connectionView.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(connectionView)
-
-        let safeArea = view.safeAreaLayoutGuide
-        NSLayoutConstraint.activate([
-            connectionView.topAnchor.constraint(equalTo: safeArea.topAnchor),
-            connectionView.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor),
-            connectionView.trailingAnchor.constraint(equalTo: safeArea.trailingAnchor)
-        ])
-        return connectionView.bottomAnchor
-    }
-
     @objc private func updateKeyboard(_ notification: Notification) {
         guard let screen = view.window?.screen, let inputBottomConstraint,
               let info = notification.userInfo, inputBar.isEditing || keyboardFrame != nil
@@ -220,6 +182,7 @@ final class ChatViewController: UIViewController {
         guard inputBottomConstraint.constant != -lift else { return }
         rememberViewport()
         inputBottomConstraint.constant = -lift
+        updateComposerLayout(keyboardLift: lift)
         let duration = (info[UIResponder.keyboardAnimationDurationUserInfoKey] as? NSNumber)?.doubleValue ?? 0
         let curve = (info[UIResponder.keyboardAnimationCurveUserInfoKey] as? NSNumber)?.uintValue ?? 0
         let options: UIView.AnimationOptions = [.beginFromCurrentState, .init(rawValue: curve << 16)]
@@ -287,8 +250,97 @@ final class ChatViewController: UIViewController {
 }
 
 private extension ChatViewController {
+    func setupContentLayout() {
+        let safeArea = view.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([
+            tableView.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor),
+            tableView.trailingAnchor.constraint(equalTo: safeArea.trailingAnchor),
+            tableView.heightAnchor.constraint(greaterThanOrEqualToConstant: 0)
+        ])
+        guard let viewModel else {
+            tableView.topAnchor.constraint(equalTo: safeArea.topAnchor).isActive = true
+            tableView.bottomAnchor.constraint(equalTo: safeArea.bottomAnchor).isActive = true
+            return
+        }
+
+        bindChatControls(to: viewModel)
+        for child in [inputBar, connectionPanel] {
+            child.translatesAutoresizingMaskIntoConstraints = false
+            view.addSubview(child)
+        }
+        connectionView.translatesAutoresizingMaskIntoConstraints = false
+        connectionPanel.addSubview(connectionView)
+        connectionPanel.isScrollEnabled = false
+        connectionPanel.contentInsetAdjustmentBehavior = .never
+        let content = connectionPanel.contentLayoutGuide
+        let bottom = inputBar.bottomAnchor.constraint(equalTo: safeArea.bottomAnchor)
+        inputBottomConstraint = bottom
+        NSLayoutConstraint.activate([
+            connectionView.topAnchor.constraint(equalTo: content.topAnchor),
+            connectionView.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            connectionView.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            connectionView.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+            connectionView.widthAnchor.constraint(equalTo: connectionPanel.frameLayoutGuide.widthAnchor),
+            connectionPanel.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor),
+            inputBar.trailingAnchor.constraint(equalTo: safeArea.trailingAnchor),
+            tableView.bottomAnchor.constraint(equalTo: inputBar.topAnchor),
+            bottom
+        ])
+
+        regularContentConstraints = [
+            connectionPanel.topAnchor.constraint(equalTo: safeArea.topAnchor),
+            connectionPanel.trailingAnchor.constraint(equalTo: safeArea.trailingAnchor),
+            connectionPanel.heightAnchor.constraint(equalTo: connectionView.heightAnchor),
+            tableView.topAnchor.constraint(equalTo: connectionPanel.bottomAnchor),
+            inputBar.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor)
+        ]
+        compactContentConstraints = [
+            connectionPanel.topAnchor.constraint(equalTo: inputBar.topAnchor),
+            connectionPanel.bottomAnchor.constraint(equalTo: inputBar.bottomAnchor),
+            connectionPanel.widthAnchor.constraint(equalTo: safeArea.widthAnchor, multiplier: 0.4),
+            tableView.topAnchor.constraint(equalTo: safeArea.topAnchor),
+            inputBar.leadingAnchor.constraint(equalTo: connectionPanel.trailingAnchor)
+        ]
+        NSLayoutConstraint.activate(regularContentConstraints)
+    }
+
+    func bindChatControls(to viewModel: ChatViewModel) {
+        inputBar.onDraftChange = { [weak viewModel] draft in viewModel?.updateDraft(draft) }
+        inputBar.onSend = { [weak self, weak viewModel] in
+            guard let self, let viewModel else { return }
+            viewModel.send()
+            if usesCompactComposer, viewModel.snapshot.draft.isEmpty {
+                inputBar.endEditing(true)
+            }
+        }
+        connectionView.onRetry = { [weak viewModel] in viewModel?.retry() }
+
+        let center = NotificationCenter.default
+        for name in [UIResponder.keyboardWillChangeFrameNotification, UIResponder.keyboardWillHideNotification] {
+            center.addObserver(self, selector: #selector(updateKeyboard(_:)), name: name, object: nil)
+        }
+    }
+
+    func updateComposerLayout(keyboardLift: CGFloat) {
+        let compact = traitCollection.verticalSizeClass == .compact && keyboardLift > 0 &&
+            traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+        guard usesCompactComposer != compact, inputBottomConstraint != nil else { return }
+
+        rememberViewport()
+        NSLayoutConstraint.deactivate(usesCompactComposer ? compactContentConstraints : regularContentConstraints)
+        usesCompactComposer = compact
+        NSLayoutConstraint.activate(compact ? compactContentConstraints : regularContentConstraints)
+        connectionPanel.isScrollEnabled = compact
+        if !compact {
+            connectionPanel.setContentOffset(.zero, animated: false)
+        }
+        inputBar.usesCompactSpacing = compact
+        connectionView.renderDraftValidation(compact ? validationMessage : nil)
+    }
+
     func renderConnection(_ snapshot: ChatSnapshot) {
         connectionView.render(snapshot)
+        connectionView.renderDraftValidation(usesCompactComposer ? snapshot.validationMessage : nil)
         let showsEmptyState = snapshot.connection == .connected && snapshot.messages.isEmpty
         if showsEmptyState != (tableView.backgroundView != nil) {
             tableView.backgroundView = showsEmptyState ? emptyStateView : nil

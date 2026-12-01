@@ -8,6 +8,7 @@ final class MessageCell: UITableViewCell {
     private let statusLabel = UILabel()
     private let stack = UIStackView()
     private var horizontalAnchor: NSLayoutConstraint?
+    private var widthLimit: NSLayoutConstraint?
     private lazy var incomingAnchor = stack.leadingAnchor.constraint(
         equalTo: contentView.layoutMarginsGuide.leadingAnchor
     )
@@ -24,15 +25,13 @@ final class MessageCell: UITableViewCell {
         contentView.insetsLayoutMarginsFromSafeArea = false
         contentView.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16)
 
-        bodyLabel.font = .preferredFont(forTextStyle: .body)
-        bodyLabel.adjustsFontForContentSizeCategory = true
         bodyLabel.textColor = ChatStyle.textPrimary
+        bodyLabel.isAccessibilityElement = false
         bodyLabel.numberOfLines = 0
         bodyLabel.lineBreakMode = .byWordWrapping
 
-        statusLabel.font = .preferredFont(forTextStyle: .caption1)
-        statusLabel.adjustsFontForContentSizeCategory = true
         statusLabel.textColor = ChatStyle.textSecondary
+        statusLabel.isAccessibilityElement = false
         statusLabel.textAlignment = .right
         statusLabel.numberOfLines = 0
 
@@ -54,11 +53,11 @@ final class MessageCell: UITableViewCell {
             bodyLabel.trailingAnchor.constraint(equalTo: bubble.trailingAnchor, constant: -12),
             bodyLabel.bottomAnchor.constraint(equalTo: bubble.bottomAnchor, constant: -8),
             stack.topAnchor.constraint(equalTo: margins.topAnchor),
-            stack.bottomAnchor.constraint(equalTo: margins.bottomAnchor),
-            stack.widthAnchor.constraint(lessThanOrEqualTo: margins.widthAnchor, multiplier: 0.8)
+            stack.bottomAnchor.constraint(equalTo: margins.bottomAnchor)
         ])
 
         isAccessibilityElement = true
+        applyTextStyle(for: traitCollection)
         applyDirection(isOutgoing: false, status: nil)
     }
 
@@ -88,7 +87,25 @@ final class MessageCell: UITableViewCell {
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
+        if previousTraitCollection?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory {
+            applyTextStyle(for: traitCollection)
+        }
         updateBorderColor()
+    }
+
+    func applyTextStyle(for traits: UITraitCollection) {
+        bodyLabel.font = .preferredFont(forTextStyle: .body, compatibleWith: traits)
+        statusLabel.font = .preferredFont(forTextStyle: .caption1, compatibleWith: traits)
+
+        let fraction: CGFloat = traits.preferredContentSizeCategory.isAccessibilityCategory ? 0.95 : 0.8
+        guard widthLimit?.multiplier != fraction else { return }
+
+        widthLimit?.isActive = false
+        let limit = stack.widthAnchor.constraint(
+            lessThanOrEqualTo: contentView.layoutMarginsGuide.widthAnchor, multiplier: fraction
+        )
+        limit.isActive = true
+        widthLimit = limit
     }
 
     private func applyDirection(isOutgoing: Bool, status: String?) {
@@ -106,11 +123,7 @@ final class MessageCell: UITableViewCell {
     }
 
     private func updateBorderColor() {
-        if #available(iOS 13.0, *) {
-            bubble.layer.borderColor = ChatStyle.incomingBorder.resolvedColor(with: traitCollection).cgColor
-        } else {
-            bubble.layer.borderColor = ChatStyle.incomingBorder.cgColor
-        }
+        bubble.layer.borderColor = ChatStyle.borderColor(ChatStyle.incomingBorder, for: traitCollection)
     }
 }
 
