@@ -7,7 +7,7 @@ final class ChatViewController: UIViewController {
     }
 
     let url: URL
-    let viewModel: ChatViewModel?
+    let viewModel: ChatViewModel
     let tableView = UITableView(frame: .zero, style: .plain)
 
     private let inputBar = ChatInputBar()
@@ -29,7 +29,7 @@ final class ChatViewController: UIViewController {
     private var validationMessage: String?
     private var didStart = false
 
-    init(url: URL, viewModel: ChatViewModel?) {
+    init(url: URL, viewModel: ChatViewModel) {
         self.url = url
         self.viewModel = viewModel
         super.init(nibName: nil, bundle: nil)
@@ -63,10 +63,8 @@ final class ChatViewController: UIViewController {
 
         setupContentLayout()
 
-        if let viewModel {
-            viewModel.onSnapshot = { [weak self] snapshot in self?.render(snapshot) }
-            render(viewModel.snapshot)
-        }
+        viewModel.onSnapshot = { [weak self] snapshot in self?.render(snapshot) }
+        render(viewModel.snapshot)
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -74,7 +72,7 @@ final class ChatViewController: UIViewController {
         guard !didStart else { return }
 
         didStart = true
-        viewModel?.start()
+        viewModel.start()
     }
 
     override func viewDidLayoutSubviews() {
@@ -257,12 +255,6 @@ private extension ChatViewController {
             tableView.trailingAnchor.constraint(equalTo: safeArea.trailingAnchor),
             tableView.heightAnchor.constraint(greaterThanOrEqualToConstant: 0)
         ])
-        guard let viewModel else {
-            tableView.topAnchor.constraint(equalTo: safeArea.topAnchor).isActive = true
-            tableView.bottomAnchor.constraint(equalTo: safeArea.bottomAnchor).isActive = true
-            return
-        }
-
         bindChatControls(to: viewModel)
         for child in [inputBar, connectionPanel] {
             child.translatesAutoresizingMaskIntoConstraints = false
