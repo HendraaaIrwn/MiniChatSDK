@@ -15,6 +15,8 @@ enum ChatStyle {
     static let actionGlyph = color(light: 0xFFFFFF, dark: 0x171717)
     static let disabledFill = color(light: 0xE8E8E8, dark: 0x414141)
     static let disabledGlyph = color(light: 0x858585, dark: 0x969696)
+    static let successText = color(light: 0x166534, dark: 0x86EFAC)
+    static let warningText = color(light: 0x92400E, dark: 0xFCD34D)
     static let errorText = color(light: 0xB91C1C, dark: 0xFCA5A5)
 
     private static func color(light: UInt32, dark: UInt32) -> UIColor {

@@ -279,9 +279,9 @@ Pakai keyboard notifications lintas versi dan terapkan aturan scroll terhadap ke
 
 Render strip status, empty state, dan nonfatal feedback dari snapshot sesi yang sesungguhnya.
 
-- [ ] Tampilkan Connecting dengan spinner, Connected/empty, bubbles, Reconnecting `(n/5)`, dan Connection lost dengan Retry. Status tidak memblokir composer atau mengganti histori. Inline invalid-frame ringkas dan tidak spam (`UI-06–07`).
-- [ ] Retry hanya aktif pada failed, tidak dapat ditap berulang saat pemulihan, dan melanjutkan antrean lama (`EX-03`, `QUE-04`).
-- [ ] Verifikasi build, UT-06/07 terkait dan MT-01/05/06 melalui example. Stop server, enqueue A/B/C, restart sebelum cap dan cek FIFO; ulang dengan exhaustion, restart, dan manual Retry.
+- [x] Tampilkan Connecting dengan spinner, Connected/empty, bubbles, Reconnecting `(n/5)`, dan Connection lost dengan Retry. Status tidak memblokir composer atau mengganti histori. Inline invalid-frame ringkas dan tidak spam (`UI-06–07`).
+- [x] Retry hanya aktif pada failed, tidak dapat ditap berulang saat pemulihan, dan melanjutkan antrean lama (`EX-03`, `QUE-04`).
+- [x] Build dan UT-06/07 lulus. MT-01/05/06 diuji melalui example dengan Starscream kandidat. Pesan A/B/C terkirim FIFO setelah pemulihan otomatis dan setelah lima percobaan habis lalu Retry manual.
 
 **Dependensi** T19, T14. **File** `Chat/ChatViewController.swift`, `Chat/ChatViewModel.swift`, `Chat/ChatStyle.swift`. **Ukuran** M, 3 file.
 

@@ -127,6 +127,38 @@ final class ChatViewModelTests: XCTestCase {
     }
 
     @MainActor
+    func testInvalidFrameNoticeExpiresOncePerConnection() throws {
+        let session = try makeSession()
+        let viewModel = session.viewModel
+        viewModel.start()
+        let first = try XCTUnwrap(session.sockets().last)
+        first.emit(.connected)
+        first.emit(.invalidFrame)
+        XCTAssertNotNil(viewModel.snapshot.nonfatalError)
+
+        session.scheduler.advance(by: 4)
+        XCTAssertNil(viewModel.snapshot.nonfatalError)
+        first.emit(.invalidFrame)
+        XCTAssertNil(viewModel.snapshot.nonfatalError)
+
+        first.emit(.terminated(.error))
+        XCTAssertEqual(viewModel.snapshot.reconnectAttempt, 1)
+        session.scheduler.advance(by: 1)
+        let second = try XCTUnwrap(session.sockets().last)
+        XCTAssertEqual(viewModel.snapshot.connection, .connecting)
+        XCTAssertEqual(viewModel.snapshot.reconnectAttempt, 1)
+        second.emit(.connected)
+        XCTAssertNil(viewModel.snapshot.reconnectAttempt)
+        second.emit(.invalidFrame)
+        XCTAssertNotNil(viewModel.snapshot.nonfatalError)
+
+        viewModel.stop()
+        XCTAssertNil(viewModel.snapshot.nonfatalError)
+        session.scheduler.advance(by: 4)
+        XCTAssertNil(viewModel.snapshot.nonfatalError)
+    }
+
+    @MainActor
     private func makeSession() throws -> ViewModelSession {
         let url = try XCTUnwrap(URL(string: "ws://127.0.0.1:8080"))
         let store = MessageStore()
@@ -138,7 +170,7 @@ final class ChatViewModelTests: XCTestCase {
             return socket
         }, scheduler: scheduler, store: store)
         return ViewModelSession(
-            viewModel: ChatViewModel(store: store, manager: manager),
+            viewModel: ChatViewModel(store: store, manager: manager, noticeScheduler: scheduler),
             store: store,
             scheduler: scheduler,
             sockets: { transports }

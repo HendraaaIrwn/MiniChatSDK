@@ -2,9 +2,12 @@
 final class ChatViewModel {
     private let store: MessageStore
     private let manager: ConnectionManager
+    private let noticeScheduler: any Scheduler
     private var draft = ""
     private var enqueueError: String?
     private var nonfatalError: String?
+    private var didShowInvalidFrameNotice = false
+    private var cancelNoticeExpiry: CancelScheduledWork?
     private var isEnqueuing = false
 
     var onSnapshot: ((ChatSnapshot) -> Void)?
@@ -14,6 +17,7 @@ final class ChatViewModel {
         return ChatSnapshot(
             messages: store.history,
             connection: manager.state,
+            reconnectAttempt: manager.reconnectAttempt,
             draft: draft,
             canSend: validationError == nil,
             validationMessage: enqueueError ?? validationMessage(for: validationError),
@@ -21,19 +25,20 @@ final class ChatViewModel {
         )
     }
 
-    init(store: MessageStore, manager: ConnectionManager) {
+    init(store: MessageStore, manager: ConnectionManager, noticeScheduler: (any Scheduler)? = nil) {
         self.store = store
         self.manager = manager
+        self.noticeScheduler = noticeScheduler ?? MainQueueScheduler()
         store.onChange = { [weak self] _ in self?.publishSnapshot() }
         manager.onStateChange = { [weak self] _ in
-            self?.nonfatalError = nil
-            self?.publishSnapshot()
-        }
-        manager.onInvalidFrame = { [weak self] in
-            guard let self, nonfatalError == nil else { return }
-            nonfatalError = "An invalid reply was ignored."
+            guard let self else { return }
+            cancelNoticeExpiry?()
+            cancelNoticeExpiry = nil
+            didShowInvalidFrameNotice = false
+            nonfatalError = nil
             publishSnapshot()
         }
+        manager.onInvalidFrame = { [weak self] in self?.showInvalidFrameNotice() }
     }
 
     func updateDraft(_ text: String) {
@@ -84,6 +89,20 @@ final class ChatViewModel {
     private func publishSnapshot() {
         guard !isEnqueuing else { return }
         onSnapshot?(snapshot)
+    }
+
+    private func showInvalidFrameNotice() {
+        guard !didShowInvalidFrameNotice else { return }
+
+        didShowInvalidFrameNotice = true
+        nonfatalError = "An invalid reply was ignored."
+        cancelNoticeExpiry = noticeScheduler.schedule(after: 4) { [weak self] in
+            guard let self else { return }
+            cancelNoticeExpiry = nil
+            nonfatalError = nil
+            publishSnapshot()
+        }
+        publishSnapshot()
     }
 
     private func validationMessage(for error: MessageStore.EnqueueError?) -> String? {

@@ -15,6 +15,9 @@ final class ConnectionManager {
 
     private static let idleStabilityInterval: TimeInterval = 10
     private static let reconnectDelays: [TimeInterval] = [1, 2, 4, 8, 16]
+    static var maximumReconnectAttempts: Int {
+        reconnectDelays.count
+    }
 
     private(set) var state: ConnectionState = .idle
     private(set) var isGenerationProvenHealthy = false
@@ -222,7 +225,7 @@ final class ConnectionManager {
     }
 
     private func recoverFromFailure() {
-        if retriesUsed < Self.reconnectDelays.count {
+        if retriesUsed < Self.maximumReconnectAttempts {
             endAttempt(in: .reconnecting(attempt: retriesUsed + 1))
         } else {
             endAttempt(in: .failed)
@@ -288,6 +291,14 @@ final class ConnectionManager {
 }
 
 extension ConnectionManager {
+    var reconnectAttempt: Int? {
+        switch state {
+        case let .reconnecting(attempt): attempt
+        case .connecting where retriesUsed > 0: retriesUsed
+        default: nil
+        }
+    }
+
     func stop() {
         guard !stopped else { return }
 

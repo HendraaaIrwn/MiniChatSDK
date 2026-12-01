@@ -11,6 +11,8 @@ final class ChatViewController: UIViewController {
     let tableView = UITableView(frame: .zero, style: .plain)
 
     private let inputBar = ChatInputBar()
+    private let connectionView = ChatConnectionView()
+    private let emptyStateView = ChatEmptyStateView()
     private var sizingCell = MessageCell(style: .default, reuseIdentifier: nil)
     private var rowHeights: [Int: CGFloat] = [:]
     private var measuredWidth: CGFloat = 0
@@ -57,9 +59,10 @@ final class ChatViewController: UIViewController {
         view.addSubview(tableView)
 
         let safeArea = view.safeAreaLayoutGuide
+        let tableTop = viewModel.map { setupConnectionView(for: $0) } ?? safeArea.topAnchor
         let tableBottom = viewModel.map { setupComposer(for: $0) } ?? safeArea.bottomAnchor
         NSLayoutConstraint.activate([
-            tableView.topAnchor.constraint(equalTo: safeArea.topAnchor),
+            tableView.topAnchor.constraint(equalTo: tableTop),
             tableView.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor),
             tableView.trailingAnchor.constraint(equalTo: safeArea.trailingAnchor),
             tableView.bottomAnchor.constraint(equalTo: tableBottom)
@@ -188,6 +191,20 @@ final class ChatViewController: UIViewController {
         return inputBar.topAnchor
     }
 
+    private func setupConnectionView(for viewModel: ChatViewModel) -> NSLayoutYAxisAnchor {
+        connectionView.onRetry = { [weak viewModel] in viewModel?.retry() }
+        connectionView.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(connectionView)
+
+        let safeArea = view.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([
+            connectionView.topAnchor.constraint(equalTo: safeArea.topAnchor),
+            connectionView.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor),
+            connectionView.trailingAnchor.constraint(equalTo: safeArea.trailingAnchor)
+        ])
+        return connectionView.bottomAnchor
+    }
+
     @objc private func updateKeyboard(_ notification: Notification) {
         guard let screen = view.window?.screen, let inputBottomConstraint,
               let info = notification.userInfo, inputBar.isEditing || keyboardFrame != nil
@@ -223,11 +240,14 @@ final class ChatViewController: UIViewController {
 
     private func render(_ snapshot: ChatSnapshot) {
         let messagesChanged = messages != snapshot.messages
-        if messagesChanged || validationMessage != snapshot.validationMessage {
+        let connectionChanged = connectionView.state != snapshot.connection ||
+            connectionView.notice != snapshot.nonfatalError
+        if messagesChanged || validationMessage != snapshot.validationMessage || connectionChanged {
             rememberViewport()
         }
         validationMessage = snapshot.validationMessage
         inputBar.render(snapshot)
+        renderConnection(snapshot)
         guard messagesChanged else {
             scheduleViewportUpdate()
             return
@@ -263,6 +283,16 @@ final class ChatViewController: UIViewController {
             }
         }
         view.setNeedsLayout()
+    }
+}
+
+private extension ChatViewController {
+    func renderConnection(_ snapshot: ChatSnapshot) {
+        connectionView.render(snapshot)
+        let showsEmptyState = snapshot.connection == .connected && snapshot.messages.isEmpty
+        if showsEmptyState != (tableView.backgroundView != nil) {
+            tableView.backgroundView = showsEmptyState ? emptyStateView : nil
+        }
     }
 }
 
