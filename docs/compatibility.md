@@ -184,3 +184,11 @@ The UIKit composer binds an internally scrolling multiline text view to the draf
 The regular package suite passed 40 XCTest cases, including UT-10. The example built successfully, and strict SwiftLint and SwiftFormat lint passed. The simulator commands used the same deployment overrides as T09.
 
 A disposable example built with the Starscream candidate sent multiline text to the local T04 echo server on iPhone 18 Pro Simulator with iOS 27.2. A double tap produced one outgoing record and one matching echo. Retyping the message produced a second pair. An offline send from the middle of the history scrolled to the new queued bubble while the keyboard stayed open. Whitespace, character-limit, and queue-capacity checks preserved the rejected drafts. Activation of Starscream in the regular manifest still depends on T05.
+
+## T20 · Keyboard layout and reading position (2026-12-01 WIB)
+
+The composer moves by the keyboard's bottom overlap above the safe area. The controller uses the keyboard's animation and recalculates the overlap on rotation. Before a keyboard or message update, the table records whether its last row is within 80 pt of the viewport. Near the bottom, it follows the latest message. In history, it keeps the first visible row and its clipped height. New outgoing messages still move the list to the bottom.
+
+The table caches row heights measured from the bubble's Auto Layout constraints. UIKit's estimated heights shifted the viewport after scrolling in the populated simulator test. Displayed cells and the sizing cell use the same explicit margins. The cache is invalidated when the list width, text size, or row content changes.
+
+MT-03/04 passed in a disposable example on iPhone 18 Pro Simulator, iOS 27.2. The scenarios covered opening and dismissing the keyboard on an empty list, rotating with the keyboard visible on empty and populated lists, and preserving the reading position across keyboard and delayed echo updates. A local test server released matching WebSocket echoes on demand. No unsatisfiable constraint warnings were recorded. On iPad Pro Simulator, the floating keyboard left the composer at the bottom safe area. A physical keyboard and the iOS 12 runtime were not tested. The regular package suite passed 40 XCTest cases. The example build, strict SwiftLint, and SwiftFormat lint passed.

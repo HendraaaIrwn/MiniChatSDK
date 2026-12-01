@@ -20,6 +20,8 @@ final class MessageCell: UITableViewCell {
 
         selectionStyle = .none
         backgroundColor = .clear
+        contentView.preservesSuperviewLayoutMargins = false
+        contentView.insetsLayoutMarginsFromSafeArea = false
         contentView.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16)
 
         bodyLabel.font = .preferredFont(forTextStyle: .body)

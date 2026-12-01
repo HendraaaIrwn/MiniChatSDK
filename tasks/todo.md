@@ -269,9 +269,9 @@ Tambahkan composer pill dan ikat aksi Send ke draft ViewModel sehingga example b
 
 Pakai keyboard notifications lintas versi dan terapkan aturan scroll terhadap keyboard, incoming echo dan perubahan status.
 
-- [ ] Composer di safe area bergeser sesuai bottom overlap frame keyboard tanpa hitung inset ganda. List mengikuti tinggi composer; keyboard non-overlap tidak mendorongnya. Dukung rotasi, hide, dismiss-on-drag dan lepas observer saat teardown (`UI-03`).
-- [ ] Ukur posisi sebelum update; incoming/status hanya auto-scroll saat dekat bawah (80 pt baseline). Pertahankan posisi histori saat membaca, termasuk perubahan status dan keyboard. Guard daftar kosong dan scroll setelah layout (`UI-05`).
-- [ ] Verifikasi build serta MT-03/04 di kondisi kosong, bawah dan histori, portrait/landscape, keyboard hide dengan layout kembali, dan hardware/floating bila tersedia. Cek warning Auto Layout.
+- [x] Composer di safe area bergeser sesuai bottom overlap frame keyboard tanpa hitung inset ganda. List mengikuti tinggi composer; keyboard non-overlap tidak mendorongnya. Dukung rotasi, hide, dismiss-on-drag dan lepas observer saat teardown (`UI-03`).
+- [x] Ukur posisi sebelum update; incoming/status hanya auto-scroll saat dekat bawah (80 pt baseline). Pertahankan posisi histori saat membaca, termasuk perubahan status dan keyboard. Guard daftar kosong dan scroll setelah layout (`UI-05`).
+- [x] Build dan MT-03/04 lulus di simulator untuk kondisi kosong, bawah dan histori, portrait/landscape, dismiss-on-drag, serta keyboard floating di iPad. Tidak ada warning constraint. Keyboard fisik belum diuji.
 
 **Dependensi** T19. **File** `Chat/ChatViewController.swift`, `Chat/ChatInputBar.swift` bila perlu. **Ukuran** S, hingga 2 file.
 

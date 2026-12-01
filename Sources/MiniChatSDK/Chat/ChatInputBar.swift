@@ -3,6 +3,9 @@ import UIKit
 final class ChatInputBar: UIView, UITextViewDelegate {
     var onDraftChange: ((String) -> Void)?
     var onSend: (() -> Void)?
+    var isEditing: Bool {
+        input.isFirstResponder
+    }
 
     private let pill = UIView()
     private let input = UITextView()

@@ -1,16 +1,27 @@
 import UIKit
 
 final class ChatViewController: UIViewController {
+    private enum Viewport {
+        case latest
+        case history(IndexPath, clippedHeight: CGFloat)
+    }
+
     let url: URL
     let viewModel: ChatViewModel?
     let tableView = UITableView(frame: .zero, style: .plain)
 
     private let inputBar = ChatInputBar()
+    private var sizingCell = MessageCell(style: .default, reuseIdentifier: nil)
+    private var rowHeights: [Int: CGFloat] = [:]
+    private var measuredWidth: CGFloat = 0
     private var inputBottomConstraint: NSLayoutConstraint?
-    private var scrollToNewOutgoing = false
+    private var keyboardFrame: CGRect?
+    private var pendingViewport: Viewport?
+    private var isViewportUpdateScheduled = false
+    private var isTransitioningSize = false
     private var messages: [ChatMessage] = []
+    private var validationMessage: String?
     private var didStart = false
-    private var didScrollToInitialMessage = false
 
     init(url: URL, viewModel: ChatViewModel?) {
         self.url = url
@@ -35,9 +46,12 @@ final class ChatViewController: UIViewController {
         tableView.backgroundColor = ChatStyle.canvas
         tableView.separatorStyle = .none
         tableView.rowHeight = UITableView.automaticDimension
-        tableView.estimatedRowHeight = 60
+        // Measure with the cell's own constraints so UIKit does not correct estimated offsets.
+        tableView.estimatedRowHeight = 0
         tableView.keyboardDismissMode = .onDrag
+        tableView.contentInsetAdjustmentBehavior = .never
         tableView.dataSource = self
+        tableView.delegate = self
         tableView.register(MessageCell.self, forCellReuseIdentifier: MessageCell.reuseIdentifier)
         tableView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(tableView)
@@ -67,19 +81,88 @@ final class ChatViewController: UIViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        guard scrollToNewOutgoing || !didScrollToInitialMessage,
-              !messages.isEmpty, tableView.bounds.height > 0
+        if measuredWidth != tableView.bounds.width {
+            rememberViewport()
+            measuredWidth = tableView.bounds.width
+            rowHeights.removeAll()
+            tableView.reloadData()
+        }
+        if let inputBottomConstraint, inputBottomConstraint.constant != -keyboardLift {
+            inputBottomConstraint.constant = -keyboardLift
+            view.setNeedsLayout()
+        }
+        scheduleViewportUpdate()
+    }
+
+    override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
+        rememberViewport()
+        super.viewWillTransition(to: size, with: coordinator)
+
+        isTransitioningSize = coordinator.animate(alongsideTransition: nil) { [weak self] _ in
+            guard let self else { return }
+            isTransitioningSize = false
+            scheduleViewportUpdate()
+        }
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        guard previousTraitCollection?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory
         else { return }
 
-        let shouldAnimate = scrollToNewOutgoing && didScrollToInitialMessage
-        scrollToNewOutgoing = false
-        didScrollToInitialMessage = true
-        // Let the table settle its self-sizing rows after the controller's layout pass.
+        rememberViewport()
+        sizingCell = MessageCell(style: .default, reuseIdentifier: nil)
+        rowHeights.removeAll()
+        tableView.reloadData()
+    }
+
+    private func rememberViewport() {
+        guard pendingViewport == nil, !messages.isEmpty, !tableView.isDragging, !tableView.isDecelerating
+        else { return }
+
+        let lastRow = IndexPath(row: messages.count - 1, section: 0)
+        let bounds = tableView.bounds
+        if tableView.rectForRow(at: lastRow).maxY - bounds.maxY <= 80 {
+            pendingViewport = .latest
+        } else if let firstRow = tableView.indexPathsForVisibleRows?.first {
+            let clippedHeight = max(0, bounds.minY - tableView.rectForRow(at: firstRow).minY)
+            pendingViewport = .history(firstRow, clippedHeight: clippedHeight)
+        }
+    }
+
+    private func scheduleViewportUpdate() {
+        guard pendingViewport != nil,
+              tableView.bounds.height > 0, !isViewportUpdateScheduled, !isTransitioningSize
+        else { return }
+
+        isViewportUpdateScheduled = true
         DispatchQueue.main.async { [weak self] in
-            guard let self, !messages.isEmpty else { return }
+            guard let self else { return }
+            view.layoutIfNeeded()
             tableView.layoutIfNeeded()
+            restoreViewport()
+            isViewportUpdateScheduled = false
+        }
+    }
+
+    private func restoreViewport() {
+        guard !isTransitioningSize else { return }
+
+        let viewport = pendingViewport
+        pendingViewport = nil
+        switch viewport {
+        case .latest where !messages.isEmpty:
             let lastRow = IndexPath(row: messages.count - 1, section: 0)
-            tableView.scrollToRow(at: lastRow, at: .bottom, animated: shouldAnimate)
+            tableView.scrollToRow(at: lastRow, at: .bottom, animated: false)
+        case let .history(row, clippedHeight) where messages.indices.contains(row.row):
+            let rect = tableView.rectForRow(at: row)
+            var viewport = tableView.bounds
+            viewport.origin.y = rect.minY + min(clippedHeight, max(0, rect.height - 1))
+            if abs(viewport.minY - tableView.bounds.minY) > 1 {
+                tableView.scrollRectToVisible(viewport, animated: false)
+            }
+        default:
+            break
         }
     }
 
@@ -107,46 +190,104 @@ final class ChatViewController: UIViewController {
 
     @objc private func updateKeyboard(_ notification: Notification) {
         guard let screen = view.window?.screen, let inputBottomConstraint,
-              let info = notification.userInfo
+              let info = notification.userInfo, inputBar.isEditing || keyboardFrame != nil
         else { return }
         if let keyboardScreen = notification.object as? UIScreen, keyboardScreen !== screen {
             return
         }
 
-        var lift: CGFloat = 0
-        let frame = (info[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue
-        if notification.name != UIResponder.keyboardWillHideNotification, let frame {
-            let overlap = view.bounds.intersection(view.convert(frame, from: screen.coordinateSpace))
-            if !overlap.isNull, overlap.maxY >= view.bounds.maxY {
-                lift = max(0, overlap.height - view.safeAreaInsets.bottom)
-            }
-        }
+        keyboardFrame = notification.name == UIResponder.keyboardWillHideNotification
+            ? nil : (info[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue
 
+        let lift = keyboardLift
         guard inputBottomConstraint.constant != -lift else { return }
+        rememberViewport()
         inputBottomConstraint.constant = -lift
         let duration = (info[UIResponder.keyboardAnimationDurationUserInfoKey] as? NSNumber)?.doubleValue ?? 0
         let curve = (info[UIResponder.keyboardAnimationCurveUserInfoKey] as? NSNumber)?.uintValue ?? 0
         let options: UIView.AnimationOptions = [.beginFromCurrentState, .init(rawValue: curve << 16)]
         UIView.animate(withDuration: duration, delay: 0, options: options) {
             self.view.layoutIfNeeded()
+            self.tableView.layoutIfNeeded()
+            self.restoreViewport()
         }
     }
 
-    private func render(_ snapshot: ChatSnapshot) {
-        inputBar.render(snapshot)
-        guard messages != snapshot.messages else { return }
+    private var keyboardLift: CGFloat {
+        guard let keyboardFrame, let screen = view.window?.screen else { return 0 }
 
-        if snapshot.messages.dropFirst(messages.count).contains(where: { message in
+        let overlap = view.bounds.intersection(view.convert(keyboardFrame, from: screen.coordinateSpace))
+        guard !overlap.isNull, overlap.maxY >= view.bounds.maxY else { return 0 }
+        return max(0, overlap.height - view.safeAreaInsets.bottom)
+    }
+
+    private func render(_ snapshot: ChatSnapshot) {
+        let messagesChanged = messages != snapshot.messages
+        if messagesChanged || validationMessage != snapshot.validationMessage {
+            rememberViewport()
+        }
+        validationMessage = snapshot.validationMessage
+        inputBar.render(snapshot)
+        guard messagesChanged else {
+            scheduleViewportUpdate()
+            return
+        }
+
+        let previousCount = messages.count
+        let appended = snapshot.messages.dropFirst(previousCount)
+        if previousCount == 0 || appended.contains(where: { message in
             if case .outgoing = message.kind {
                 return true
             }
             return false
         }) {
-            scrollToNewOutgoing = true
+            pendingViewport = .latest
+        }
+        let changedRows = zip(messages, snapshot.messages).enumerated().compactMap { index, pair in
+            pair.0 == pair.1 ? nil : IndexPath(row: index, section: 0)
+        }
+        for row in changedRows {
+            rowHeights.removeValue(forKey: row.row)
         }
         messages = snapshot.messages
-        tableView.reloadData()
+        if previousCount == 0 || previousCount > messages.count {
+            rowHeights.removeAll()
+            tableView.reloadData()
+        } else {
+            let insertedRows = (previousCount ..< messages.count).map { IndexPath(row: $0, section: 0) }
+            UIView.performWithoutAnimation {
+                tableView.performBatchUpdates {
+                    tableView.reloadRows(at: changedRows, with: .none)
+                    tableView.insertRows(at: insertedRows, with: .none)
+                }
+            }
+        }
         view.setNeedsLayout()
+    }
+}
+
+extension ChatViewController: UITableViewDelegate {
+    func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
+        let width = tableView.bounds.width
+        guard width > 0, width == measuredWidth else { return 60 }
+
+        if let height = rowHeights[indexPath.row] {
+            return height
+        }
+        sizingCell.configure(with: messages[indexPath.row])
+        let height = sizingCell.contentView.systemLayoutSizeFitting(
+            CGSize(width: width, height: UIView.layoutFittingCompressedSize.height),
+            withHorizontalFittingPriority: .required,
+            verticalFittingPriority: .fittingSizeLevel
+        ).height
+        let scale = max(1, tableView.traitCollection.displayScale)
+        let measuredHeight = ceil(height * scale) / scale
+        rowHeights[indexPath.row] = measuredHeight
+        return measuredHeight
+    }
+
+    func scrollViewWillBeginDragging(_: UIScrollView) {
+        pendingViewport = nil
     }
 }
 
